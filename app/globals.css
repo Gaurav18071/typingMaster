@@ -1,0 +1,203 @@
+@import 'tailwindcss';
+
+@custom-variant daylight (&:is(.daylight *));
+
+@theme inline {
+  --color-background: var(--board-bg);
+  --color-foreground: var(--text-primary);
+  --color-panel: var(--panel);
+  --color-panel-edge: var(--panel-edge);
+  --color-tile: var(--tile);
+  --color-tile-edge: var(--tile-edge);
+  --color-amber: var(--flap-amber);
+  --color-error: var(--flap-error);
+  --color-accent: var(--accent);
+  --color-muted: var(--text-muted);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-mono);
+
+  --radius-tile: 4px;
+}
+
+/* Board — dark theme (default) */
+:root {
+  color-scheme: dark;
+  --board-bg: #1c1e22;
+  --panel: #2a2d33;
+  --panel-edge: #1a1c20;
+  --tile: #212429;
+  --tile-edge: #14161a;
+  --flap-amber: #f2a93b;
+  --flap-error: #e8574a;
+  --accent: #3b82f6;
+  --text-primary: #edeff2;
+  --text-muted: #7b818c;
+  /* brushed-metal frame */
+  --metal-top: #3b3f47;
+  --metal-bottom: #21242a;
+  --metal-line: #14161a;
+}
+
+/* Daylight paper — light theme variant */
+.daylight {
+  color-scheme: light;
+  --board-bg: #e7e0d2;
+  --panel: #f3eee2;
+  --panel-edge: #d6cdb9;
+  --tile: #efe9db;
+  --tile-edge: #cfc5ae;
+  --flap-amber: #b4741a;
+  --flap-error: #c0392b;
+  --accent: #2f6fe0;
+  --text-primary: #2b2822;
+  --text-muted: #8a8172;
+  /* brushed-metal frame */
+  --metal-top: #ece5d6;
+  --metal-bottom: #cfc5ae;
+  --metal-line: #b8ac93;
+}
+
+@layer base {
+  * {
+    border-color: var(--panel-edge);
+  }
+  body {
+    background-color: var(--board-bg);
+    color: var(--text-primary);
+    font-family: var(--font-ui), system-ui, sans-serif;
+  }
+}
+
+/* ---- Split-flap tile flip ---- */
+@keyframes flap-flip {
+  0% {
+    transform: rotateX(0deg);
+  }
+  45% {
+    transform: rotateX(-90deg);
+  }
+  55% {
+    transform: rotateX(-90deg);
+  }
+  100% {
+    transform: rotateX(0deg);
+  }
+}
+
+.flap-flip {
+  animation: flap-flip 130ms ease-in;
+  transform-origin: center;
+}
+
+/* Staggered entrance */
+@keyframes flap-enter {
+  0% {
+    transform: rotateX(-90deg);
+    opacity: 0;
+  }
+  100% {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+.flap-enter {
+  animation: flap-enter 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Results panel slide-up */
+@keyframes panel-rise {
+  0% {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.panel-rise {
+  animation: panel-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.caret-blink {
+  animation: cursor-blink 1.06s steps(1) infinite;
+}
+
+/* ---- Brushed-metal beveled frame (typing.com-style chrome) ---- */
+.steel-frame {
+  background: linear-gradient(180deg, var(--metal-top), var(--metal-bottom));
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px var(--metal-line),
+    0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.steel-inset {
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.steel-bar {
+  background: linear-gradient(180deg, var(--metal-top), var(--metal-bottom));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* ---- Modal ---- */
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-pop {
+  from {
+    transform: translateY(10px) scale(0.97);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.modal-fade {
+  animation: modal-fade 180ms ease-out both;
+}
+
+.modal-pop {
+  animation: modal-pop 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flap-flip,
+  .flap-enter,
+  .panel-rise,
+  .caret-blink,
+  .modal-fade,
+  .modal-pop {
+    animation: none !important;
+  }
+}

@@ -1,56 +1,85 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import type { Stats } from '@/hooks/use-typing-engine'
+import { cn } from '@/lib/utils'
+import { RotateCcw, SlidersHorizontal } from 'lucide-react'
 
-function useCountUp(target: number, duration = 900) {
+function useCountUp(target: number, duration = 700, delay = 150) {
   const [value, setValue] = useState(0)
   const rafRef = useRef<number | null>(null)
 
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduce =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
     if (reduce) {
       setValue(target)
       return
     }
-    const start = performance.now()
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / duration)
-      // ease-out
-      const eased = 1 - Math.pow(1 - p, 3)
-      setValue(Math.round(eased * target))
-      if (p < 1) rafRef.current = requestAnimationFrame(tick)
+
+    setValue(0)
+    const startTime = performance.now() + delay
+
+    const tick = (now: number) => {
+      if (now < startTime) {
+        rafRef.current = requestAnimationFrame(tick)
+        return
+      }
+
+      const elapsed = now - startTime
+      const progress = Math.min(1, elapsed / duration)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      const nextValue = Math.round(eased * target)
+
+      setValue(nextValue)
+
+      if (progress < 1) {
+        rafRef.current = requestAnimationFrame(tick)
+      }
     }
+
     rafRef.current = requestAnimationFrame(tick)
+
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
     }
-  }, [target, duration])
+  }, [target, duration, delay])
 
   return value
 }
 
-function ResultStat({
+function HeadlineStat({ target, label }: { target: number; label: string }) {
+  const value = useCountUp(target, 750, 150)
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <span className="font-mono text-6xl font-extrabold tabular-nums tracking-tight text-amber sm:text-7xl">
+        {value}
+      </span>
+      <span className="font-mono text-xs uppercase tracking-[0.3em] text-muted">{label}</span>
+    </div>
+  )
+}
+
+function SecondaryStat({
   target,
-  suffix,
+  suffix = '',
   label,
-  accent,
+  valueOverride,
 }: {
-  target: number
+  target?: number
   suffix?: string
   label: string
-  accent?: boolean
+  valueOverride?: string
 }) {
-  const value = useCountUp(target)
+  const animatedValue = useCountUp(target ?? 0, 650, 250)
+  const displayValue = valueOverride !== undefined ? valueOverride : `${animatedValue}${suffix}`
+
   return (
-    <div className="flex flex-col items-center gap-1.5">
-      <span
-        className={`font-mono text-4xl font-bold tabular-nums sm:text-5xl ${
-          accent ? 'text-amber' : 'text-foreground'
-        }`}
-      >
-        {value}
-        {suffix}
+    <div className="flex flex-col items-center gap-1 rounded-md border border-panel-edge/60 bg-panel/50 p-3 sm:p-4">
+      <span className="font-mono text-xl font-bold tabular-nums text-foreground sm:text-2xl">
+        {displayValue}
       </span>
       <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">{label}</span>
     </div>
@@ -81,7 +110,7 @@ function WpmSparkline({ samples }: { samples: number[] }) {
   return (
     <div className="mt-8 border-t border-panel-edge pt-6">
       <div className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-        <span>WPM over run</span>
+        <span>WPM Progression</span>
         <span>
           peak {max} · low {min}
         </span>
@@ -98,12 +127,12 @@ function WpmSparkline({ samples }: { samples: number[] }) {
           points={line}
           fill="none"
           className="stroke-amber"
-          strokeWidth={1}
+          strokeWidth={1.5}
           strokeLinejoin="round"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
-        <circle cx={lastX} cy={lastY} r={1.6} className="fill-amber" />
+        <circle cx={lastX} cy={lastY} r={1.8} className="fill-amber" />
       </svg>
     </div>
   )
@@ -113,34 +142,100 @@ export function ResultsPanel({
   stats,
   samples,
   onRestart,
+  onChangeTest,
 }: {
   stats: Stats
   samples: number[]
   onRestart: () => void
+  onChangeTest?: () => void
 }) {
+  const buttonRef = useRef<HTMLButtonElement>(null)
+
+  // Update Personal Best record if new score is higher
+  useEffect(() => {
+    if (typeof window !== 'undefined' && stats.wpm > 0) {
+      const currentPB = parseInt(localStorage.getItem('flapboard-pb') || '0', 10)
+      if (stats.wpm > currentPB) {
+        localStorage.setItem('flapboard-pb', stats.wpm.toString())
+      }
+    }
+  }, [stats.wpm])
+
+  // Auto-focus restart button & listen to key shortcuts
+  useEffect(() => {
+    buttonRef.current?.focus()
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+        e.preventDefault()
+        onRestart()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onRestart])
+
   return (
-    <div className="panel-rise w-full rounded-lg border border-panel-edge bg-panel p-8 shadow-2xl shadow-black/20">
+    <div className="panel-rise w-full rounded-lg border border-panel-edge bg-panel p-6 shadow-2xl shadow-black/20 sm:p-9">
       <p className="mb-6 text-center font-mono text-[11px] uppercase tracking-[0.3em] text-muted">
-        Departure Complete
+        Test Complete
       </p>
-      <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
-        <ResultStat target={stats.wpm} label="WPM" accent />
-        <ResultStat target={stats.accuracy} suffix="%" label="Accuracy" />
-        <ResultStat target={stats.rawWpm} label="Raw" />
-        <ResultStat target={stats.correct} label="Correct" />
+
+      {/* Main Headline WPM */}
+      <div className="mb-8 flex justify-center">
+        <HeadlineStat target={stats.wpm} label="Final WPM" />
       </div>
 
+      {/* Secondary Breakdown Grid */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:gap-3">
+        <SecondaryStat target={stats.accuracy} suffix="%" label="Accuracy" />
+        <SecondaryStat target={stats.rawWpm} label="Raw WPM" />
+        <SecondaryStat target={stats.cpm} label="CPM" />
+        <SecondaryStat
+          label="Errors"
+          valueOverride={`${stats.incorrect}`}
+        />
+        <SecondaryStat target={Math.round(stats.elapsed)} suffix="s" label="Time" />
+      </div>
+
+      {/* WPM Sparkline Trend */}
       <WpmSparkline samples={samples} />
 
-      <div className="mt-8 flex justify-center">
+      {/* Action Buttons: TRY AGAIN vs CHANGE TEST */}
+      <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
         <button
+          ref={buttonRef}
           type="button"
           onClick={onRestart}
-          className="rounded-tile bg-amber px-6 py-2.5 font-mono text-xs font-bold uppercase tracking-widest text-background transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+          className={cn(
+            'group relative inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-tile bg-amber px-7 py-3 font-mono text-xs font-bold uppercase tracking-widest text-background',
+            'transition-transform hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber',
+          )}
         >
-          Next Departure
+          <RotateCcw className="size-4" />
+          <span>Try Again</span>
+          <kbd className="rounded bg-black/20 px-1.5 py-0.5 text-[10px] text-background/90 group-hover:bg-black/30">
+            ↵
+          </kbd>
         </button>
+
+        {onChangeTest && (
+          <button
+            type="button"
+            onClick={onChangeTest}
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-tile border border-panel-edge bg-tile px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest text-muted hover:text-foreground hover:bg-tile-edge transition-colors"
+          >
+            <SlidersHorizontal className="size-4" />
+            <span>Change Test</span>
+          </button>
+        )}
       </div>
+
+      <p className="mt-4 text-center font-mono text-[11px] text-muted">
+        Press <kbd className="rounded border border-panel-edge px-1 py-0.5">Enter</kbd> or{' '}
+        <kbd className="rounded border border-panel-edge px-1 py-0.5">Esc</kbd> to try again
+      </p>
     </div>
   )
 }

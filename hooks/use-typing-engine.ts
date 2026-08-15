@@ -11,30 +11,68 @@ export type Phase = 'idle' | 'running' | 'finished'
 export type Stats = {
   wpm: number
   rawWpm: number
+  cpm: number
   accuracy: number
   correct: number
   incorrect: number
   elapsed: number
 }
 
-// approx characters per line used to size the initial prompt for word-count modes
-const WORDS_FOR_TIME = 60
+function getInitialWordCount(m: Mode): number {
+  if (m.kind === 'words') return m.value
+  if (m.value === 15) return 45
+  if (m.value === 60) return 150
+  return 80 // default 30s
+}
+
+const IGNORED_KEYS = new Set([
+  'Shift',
+  'Control',
+  'Alt',
+  'Meta',
+  'CapsLock',
+  'Tab',
+  'Escape',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  'Insert',
+  'Delete',
+  'F1',
+  'F2',
+  'F3',
+  'F4',
+  'F5',
+  'F6',
+  'F7',
+  'F8',
+  'F9',
+  'F10',
+  'F11',
+  'F12',
+])
 
 export function useTypingEngine() {
-  const [mode, setMode] = useState<Mode>({ kind: 'time', value: 30 })
+  const [mode, setModeState] = useState<Mode>({ kind: 'time', value: 30 })
   const [prompt, setPrompt] = useState('')
   const [typed, setTyped] = useState('')
   const [phase, setPhase] = useState<Phase>('idle')
   const [startTime, setStartTime] = useState<number | null>(null)
   const [now, setNow] = useState(0)
   const [samples, setSamples] = useState<number[]>([])
+  const [counts, setCounts] = useState({ correct: 0, incorrect: 0 })
+
   const rafRef = useRef<number | null>(null)
   const correctRef = useRef(0)
   const lastSampleRef = useRef(0)
 
   const buildPrompt = useCallback((m: Mode) => {
-    const wordCount = m.kind === 'words' ? m.value : WORDS_FOR_TIME
-    return generatePrompt(wordCount)
+    return generatePrompt(getInitialWordCount(m))
   }, [])
 
   const reset = useCallback(
@@ -46,12 +84,21 @@ export function useTypingEngine() {
       setStartTime(null)
       setNow(0)
       setSamples([])
+      setCounts({ correct: 0, incorrect: 0 })
       lastSampleRef.current = 0
     },
     [mode, buildPrompt],
   )
 
-  // initial + mode change
+  const setMode = useCallback(
+    (nextMode: Mode) => {
+      setModeState(nextMode)
+      reset(nextMode)
+    },
+    [reset],
+  )
+
+  // initial setup
   useEffect(() => {
     setPrompt(buildPrompt(mode))
     setTyped('')
@@ -59,6 +106,7 @@ export function useTypingEngine() {
     setStartTime(null)
     setNow(0)
     setSamples([])
+    setCounts({ correct: 0, incorrect: 0 })
     lastSampleRef.current = 0
   }, [mode, buildPrompt])
 
@@ -90,9 +138,20 @@ export function useTypingEngine() {
   const handleKey = useCallback(
     (key: string) => {
       if (phase === 'finished') return
+      if (IGNORED_KEYS.has(key)) return
 
       if (key === 'Backspace') {
-        setTyped((t) => (t.length > 0 ? (playClack(), t.slice(0, -1)) : t))
+        setTyped((t) => {
+          if (t.length === 0) return t
+          playClack()
+          const lastIndex = t.length - 1
+          const wasCorrect = t[lastIndex] === prompt[lastIndex]
+          setCounts((c) => ({
+            correct: Math.max(0, c.correct - (wasCorrect ? 1 : 0)),
+            incorrect: Math.max(0, c.incorrect - (wasCorrect ? 0 : 1)),
+          }))
+          return t.slice(0, -1)
+        })
         return
       }
       if (key.length !== 1) return
@@ -106,16 +165,29 @@ export function useTypingEngine() {
       }
 
       setTyped((t) => {
-        if (t.length >= prompt.length) return t
+        if (t.length >= prompt.length && mode.kind === 'words') return t
+
+        const isCorrect = key === prompt[t.length]
+        setCounts((c) => ({
+          correct: c.correct + (isCorrect ? 1 : 0),
+          incorrect: c.incorrect + (isCorrect ? 0 : 1),
+        }))
+
         const next = t + key
-        // word-count mode finishes when the full prompt is typed
+
+        // Timed mode infinite prompt extension: add words when approaching prompt end
+        if (mode.kind === 'time' && next.length >= prompt.length - 25) {
+          setPrompt((p) => p + ' ' + generatePrompt(30))
+        }
+
+        // word-count mode finishes when full target is typed
         if (mode.kind === 'words' && next.length >= prompt.length) {
           setPhase('finished')
         }
         return next
       })
     },
-    [phase, prompt.length, mode],
+    [phase, prompt, mode],
   )
 
   const chars = useMemo(() => {
@@ -132,18 +204,22 @@ export function useTypingEngine() {
 
   const stats: Stats = useMemo(() => {
     const elapsed = phase === 'finished' ? (mode.kind === 'time' ? mode.value : now) : now
-    let correct = 0
-    let incorrect = 0
-    for (let i = 0; i < typed.length; i++) {
-      if (typed[i] === prompt[i]) correct++
-      else incorrect++
-    }
     const minutes = elapsed / 60 || 1 / 60
-    const wpm = Math.max(0, Math.round(correct / 5 / minutes))
+    const wpm = Math.max(0, Math.round(counts.correct / 5 / minutes))
     const rawWpm = Math.max(0, Math.round(typed.length / 5 / minutes))
-    const accuracy = typed.length === 0 ? 100 : Math.round((correct / typed.length) * 100)
-    return { wpm, rawWpm, accuracy, correct, incorrect, elapsed }
-  }, [typed, prompt, now, phase, mode])
+    const cpm = Math.max(0, Math.round(counts.correct / minutes))
+    const accuracy =
+      typed.length === 0 ? 100 : Math.round((counts.correct / typed.length) * 100)
+    return {
+      wpm,
+      rawWpm,
+      cpm,
+      accuracy,
+      correct: counts.correct,
+      incorrect: counts.incorrect,
+      elapsed,
+    }
+  }, [counts, typed.length, now, phase, mode])
 
   // keep latest correct count available to the sampling loop
   useEffect(() => {

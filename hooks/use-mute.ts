@@ -1,13 +1,20 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { isMuted, setMuted, subscribeMuted } from '@/lib/sound'
+import { getSoundSettings, setSoundSettings, subscribeSound } from '@/lib/sound'
 
 export function useMute() {
-  const muted = useSyncExternalStore(
-    subscribeMuted,
-    isMuted,
-    () => false, // server snapshot: assume sound on
+  const settings = useSyncExternalStore(
+    subscribeSound,
+    getSoundSettings,
+    () => ({ typing: true, errors: true }), // server snapshot
   )
-  return { muted, toggle: () => setMuted(!isMuted()) }
+  const muted = !settings.typing && !settings.errors
+
+  const toggle = () => {
+    const nextState = !muted
+    setSoundSettings({ typing: !nextState, errors: !nextState })
+  }
+
+  return { muted, toggle }
 }

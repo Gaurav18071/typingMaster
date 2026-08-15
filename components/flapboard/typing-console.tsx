@@ -41,12 +41,11 @@ export function TypingConsole() {
     (e: React.KeyboardEvent) => {
       if (e.nativeEvent.isComposing || e.keyCode === 229) return
 
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' || e.key === 'Tab') {
         e.preventDefault()
         reset()
         return
       }
-      if (e.key === 'Tab') return // let focus move
 
       if (e.key === 'Backspace' || e.key.length === 1) {
         e.preventDefault()
@@ -69,7 +68,15 @@ export function TypingConsole() {
       />
 
       {phase === 'finished' ? (
-        <ResultsPanel stats={stats} samples={samples} onRestart={() => reset()} />
+        <ResultsPanel
+          stats={stats}
+          samples={samples}
+          onRestart={() => reset()}
+          onChangeTest={() => {
+            reset()
+            surfaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          }}
+        />
       ) : (
         <div
           ref={surfaceRef}
@@ -105,7 +112,7 @@ export function TypingConsole() {
               }}
             >
               {chars.map((c) => (
-                <FlapTile key={c.index} char={c.char} status={c.status} index={c.index} />
+                <FlapTile key={c.index} char={c.char} status={c.status} index={c.index} promptId={prompt} />
               ))}
             </div>
           </div>
@@ -131,7 +138,7 @@ export function TypingConsole() {
       <ModeControls mode={mode} onModeChange={setMode} onRestart={() => reset()} />
 
       <p className="font-mono text-[11px] tracking-wide text-muted">
-        <kbd className="rounded border border-panel-edge px-1.5 py-0.5">esc</kbd> restart
+        <kbd className="rounded border border-panel-edge px-1.5 py-0.5">tab</kbd> / <kbd className="rounded border border-panel-edge px-1.5 py-0.5">esc</kbd> restart
         <span className="mx-2 opacity-40">·</span>
         just start typing to begin
       </p>

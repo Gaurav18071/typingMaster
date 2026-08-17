@@ -27,7 +27,9 @@ export default function Page() {
 
       {/* Main Split-Flap Typing Experience */}
       <div ref={consoleRef} className="my-6 w-full scroll-mt-6">
-        <TypingConsole />
+        <React.Suspense fallback={<div className="h-64 w-full animate-pulse rounded-lg bg-panel" />}>
+          <TypingConsole />
+        </React.Suspense>
       </div>
 
       {/* Session Personal Best Tracker */}

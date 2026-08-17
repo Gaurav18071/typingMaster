@@ -1,9 +1,10 @@
-'use client'
-
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useTypingEngine } from '@/hooks/use-typing-engine'
 import { useAuth } from '@/hooks/use-auth'
 import { typingApi } from '@/lib/api/typing'
+import { adaptiveApi } from '@/lib/api/adaptive'
+import { generateAdaptiveContent } from '@/lib/adaptive/content-generator'
 import { FlapTile } from './flap-tile'
 import { StatStrip } from './stat-strip'
 import { ModeControls } from './mode-controls'
@@ -12,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { Crosshair, X } from 'lucide-react'
 
 export function TypingConsole() {
+  const searchParams = useSearchParams()
   const {
     mode,
     setMode,
@@ -37,6 +39,23 @@ export function TypingConsole() {
   const [focused, setFocused] = useState(false)
   const [scroll, setScroll] = useState({ offset: 0, rowHeight: 0 })
   const savedSessionRef = useRef<boolean>(false)
+  const initializedParamRef = useRef<boolean>(false)
+
+  // Handle URL query parameters for directly launching adaptive drills
+  useEffect(() => {
+    if (initializedParamRef.current) return
+    const practiceTarget = searchParams.get('practice')
+    if (practiceTarget) {
+      initializedParamRef.current = true
+      const level = parseInt(searchParams.get('level') || '1', 10)
+      const generatedPrompt = generateAdaptiveContent({ target: practiceTarget, level })
+      startPractice(generatedPrompt, {
+        title: `Adaptive Practice: ${practiceTarget.toUpperCase()}`,
+        focus: practiceTarget.toUpperCase(),
+        weaknessId: `adaptive_${practiceTarget}`,
+      })
+    }
+  }, [searchParams, startPractice])
 
   // Reset saved flag when test starts or resets
   useEffect(() => {
@@ -57,6 +76,26 @@ export function TypingConsole() {
         errorRate: w.evidence.errorRate,
         status: 'NEEDS_PRACTICE',
       }))
+
+      // If this was an adaptive drill, also record adaptive evaluation
+      if (practiceContext?.active && practiceContext.focus) {
+        const targetClean = practiceContext.focus.replace(/[^a-zA-Z]/g, '').toUpperCase()
+        const levelParsed = parseInt(searchParams.get('level') || '1', 10)
+        adaptiveApi
+          .evaluatePractice({
+            target: targetClean || 'TH',
+            difficultyLevel: levelParsed || 1,
+            accuracy: stats.accuracy,
+            wpm: stats.wpm,
+            durationSeconds: stats.elapsed || 30,
+            errors: stats.incorrect,
+            backspaceCount: analytics?.summary.backspaceCount || 0,
+            promptText: prompt,
+          })
+          .catch((err) => {
+            console.error('Failed to submit adaptive evaluation', err)
+          })
+      }
 
       typingApi
         .saveSession({
@@ -84,7 +123,7 @@ export function TypingConsole() {
           console.error('Failed to automatically persist typing session', err)
         })
     }
-  }, [phase, isAuthenticated, stats, mode, analytics, weaknessProfile, practiceContext, refreshProgress])
+  }, [phase, isAuthenticated, stats, mode, analytics, weaknessProfile, practiceContext, searchParams, prompt, refreshProgress])
 
   const focusSurface = useCallback(() => {
     surfaceRef.current?.focus()

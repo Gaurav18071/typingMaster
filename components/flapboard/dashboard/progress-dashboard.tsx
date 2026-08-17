@@ -12,6 +12,7 @@ import {
   PracticeHistoryItemDto,
   NextActionRecommendationDto,
 } from '@/lib/api/progress'
+import { adaptiveApi, UserSkillProfileDto } from '@/lib/api/adaptive'
 import { typingApi } from '@/lib/api/typing'
 import type { TypingSessionDto } from '@/lib/api/types'
 import { OverviewMetricsCard } from './overview-metrics-card'
@@ -23,11 +24,13 @@ import { RecentSessionsList } from './recent-sessions-list'
 import { NextActionCard } from './next-action-card'
 import { SessionDetailModal } from './session-detail-modal'
 import { DashboardEmptyState } from './dashboard-empty-state'
-import { Activity, RefreshCw, AlertCircle, Lock, Play } from 'lucide-react'
+import { MasteryOverviewCard } from './mastery-overview-card'
+import { AdaptiveTrainerModal } from '@/components/flapboard/adaptive/adaptive-trainer-modal'
+import { Activity, RefreshCw, AlertCircle, Lock, Play, Target } from 'lucide-react'
 
 export function ProgressDashboard() {
   const router = useRouter()
-  const { user, isAuthenticated, loading: authLoading, openLoginModal } = useAuth()
+  const { user, isAuthenticated, isLoading: authLoading, openLoginModal } = useAuth()
 
   const [overview, setOverview] = useState<DashboardOverviewDto | null>(null)
   const [trends, setTrends] = useState<ProgressTrendsDto | null>(null)
@@ -36,6 +39,8 @@ export function ProgressDashboard() {
   const [practiceHistory, setPracticeHistory] = useState<PracticeHistoryItemDto[]>([])
   const [recommendation, setRecommendation] = useState<NextActionRecommendationDto | null>(null)
   const [recentSessions, setRecentSessions] = useState<TypingSessionDto[]>([])
+  const [skillProfile, setSkillProfile] = useState<UserSkillProfileDto | null>(null)
+  const [isTrainerOpen, setIsTrainerOpen] = useState(false)
 
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -55,6 +60,7 @@ export function ProgressDashboard() {
         practiceRes,
         recRes,
         sessionsRes,
+        skillsRes,
       ] = await Promise.all([
         progressApi.getOverview(),
         progressApi.getTrends(),
@@ -63,6 +69,7 @@ export function ProgressDashboard() {
         progressApi.getPracticeHistory(),
         progressApi.getRecommendation(),
         typingApi.getSessions(),
+        adaptiveApi.getSkills().catch(() => null),
       ])
 
       setOverview(overviewRes)
@@ -72,6 +79,7 @@ export function ProgressDashboard() {
       setPracticeHistory(practiceRes)
       setRecommendation(recRes)
       setRecentSessions(sessionsRes)
+      if (skillsRes) setSkillProfile(skillsRes)
     } catch (err: any) {
       console.error('Failed to load dashboard data:', err)
       setError(err?.message || 'Failed to load progress analytics')
@@ -189,6 +197,13 @@ export function ProgressDashboard() {
 
         <div className="flex items-center gap-3">
           <button
+            onClick={() => setIsTrainerOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-1.5 font-mono text-xs font-bold text-amber-400 transition hover:bg-amber-500/20"
+          >
+            <Target className="h-3.5 w-3.5" />
+            Adaptive Practice
+          </button>
+          <button
             onClick={loadDashboardData}
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-neutral-900 px-3 py-1.5 font-mono text-xs text-neutral-300 transition hover:border-amber-500/40 hover:text-neutral-100"
           >
@@ -208,7 +223,15 @@ export function ProgressDashboard() {
       {/* 1. Overview Metrics */}
       <OverviewMetricsCard overview={overview} />
 
-      {/* 2. Next Recommended Action */}
+      {/* 2. Skill Mastery & Adaptive Learning Matrix */}
+      <MasteryOverviewCard
+        profile={skillProfile}
+        onLaunchSkillPractice={(target, level) => {
+          router.push(`/?practice=${encodeURIComponent(target)}&level=${level}&drill=adaptive_drill`)
+        }}
+      />
+
+      {/* 3. Next Recommended Action */}
       {recommendation && (
         <NextActionCard
           recommendation={recommendation}
@@ -216,10 +239,10 @@ export function ProgressDashboard() {
         />
       )}
 
-      {/* 3. WPM & Accuracy Trend Graph */}
+      {/* 4. WPM & Accuracy Trend Graph */}
       {trends && <WpmTrendChart trends={trends} />}
 
-      {/* 4. Personal Records & Weakness Evolution Grid */}
+      {/* 5. Personal Records & Weakness Evolution Grid */}
       <div className="grid grid-cols-1 gap-6">
         {records && <PersonalRecordsCard records={records} />}
         {weaknesses && (
@@ -230,12 +253,12 @@ export function ProgressDashboard() {
         )}
       </div>
 
-      {/* 5. Targeted Practice History */}
+      {/* 6. Targeted Practice History */}
       {practiceHistory.length > 0 && (
         <PracticeHistoryCard history={practiceHistory} />
       )}
 
-      {/* 6. Recent Sessions Table */}
+      {/* 7. Recent Sessions Table */}
       <RecentSessionsList
         sessions={recentSessions}
         onSelectSession={(s) => setSelectedSession(s)}
@@ -246,6 +269,15 @@ export function ProgressDashboard() {
         session={selectedSession}
         isOpen={!!selectedSession}
         onClose={() => setSelectedSession(null)}
+      />
+
+      {/* Adaptive Trainer Modal */}
+      <AdaptiveTrainerModal
+        isOpen={isTrainerOpen}
+        onClose={() => setIsTrainerOpen(false)}
+        onLaunchDrillInEngine={(prompt, title, focus, target, level) => {
+          router.push(`/?practice=${encodeURIComponent(target)}&level=${level}&drill=adaptive_drill`)
+        }}
       />
     </div>
   )

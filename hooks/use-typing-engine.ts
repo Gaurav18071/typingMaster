@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { generatePrompt } from '@/lib/words'
 import { playClack } from '@/lib/sound'
+import { processSessionAnalytics } from '@/lib/analytics/processor'
+import { analyzeWeaknesses } from '@/lib/weakness/engine'
+import type { RawKeystrokeEvent, TypingSessionAnalytics } from '@/lib/analytics/types'
+import type { PracticeContext, WeaknessProfile } from '@/lib/weakness/types'
 
 export type CharStatus = 'pending' | 'correct' | 'incorrect' | 'active'
 export type Mode = { kind: 'time'; value: number } | { kind: 'words'; value: number }
@@ -65,11 +69,17 @@ export function useTypingEngine() {
   const [startTime, setStartTime] = useState<number | null>(null)
   const [now, setNow] = useState(0)
   const [samples, setSamples] = useState<number[]>([])
+  const [rawSamples, setRawSamples] = useState<number[]>([])
   const [counts, setCounts] = useState({ correct: 0, incorrect: 0 })
+  const [analytics, setAnalytics] = useState<TypingSessionAnalytics | null>(null)
+  const [weaknessProfile, setWeaknessProfile] = useState<WeaknessProfile | null>(null)
+  const [practiceContext, setPracticeContext] = useState<PracticeContext | null>(null)
 
   const rafRef = useRef<number | null>(null)
   const correctRef = useRef(0)
+  const typedLengthRef = useRef(0)
   const lastSampleRef = useRef(0)
+  const keystrokesRef = useRef<RawKeystrokeEvent[]>([])
 
   const buildPrompt = useCallback((m: Mode) => {
     return generatePrompt(getInitialWordCount(m))
@@ -78,37 +88,119 @@ export function useTypingEngine() {
   const reset = useCallback(
     (nextMode?: Mode) => {
       const m = nextMode ?? mode
+      // If exiting practice or starting normal mode
+      if (!practiceContext) {
+        setPrompt(buildPrompt(m))
+      }
+      setTyped('')
+      setPhase('idle')
+      setStartTime(null)
+      setNow(0)
+      setSamples([])
+      setRawSamples([])
+      setCounts({ correct: 0, incorrect: 0 })
+      setAnalytics(null)
+      setWeaknessProfile(null)
+      lastSampleRef.current = 0
+      keystrokesRef.current = []
+      correctRef.current = 0
+      typedLengthRef.current = 0
+    },
+    [mode, buildPrompt, practiceContext],
+  )
+
+  const setMode = useCallback(
+    (nextMode: Mode) => {
+      setPracticeContext(null)
+      setModeState(nextMode)
+      const m = nextMode
       setPrompt(buildPrompt(m))
       setTyped('')
       setPhase('idle')
       setStartTime(null)
       setNow(0)
       setSamples([])
+      setRawSamples([])
       setCounts({ correct: 0, incorrect: 0 })
+      setAnalytics(null)
+      setWeaknessProfile(null)
       lastSampleRef.current = 0
+      keystrokesRef.current = []
+      correctRef.current = 0
+      typedLengthRef.current = 0
     },
-    [mode, buildPrompt],
+    [buildPrompt],
   )
 
-  const setMode = useCallback(
-    (nextMode: Mode) => {
-      setModeState(nextMode)
-      reset(nextMode)
+  // Start targeted practice drill
+  const startPractice = useCallback(
+    (customPrompt: string, ctx?: { title: string; focus: string; weaknessId?: string }) => {
+      const wordCount = customPrompt.split(' ').filter(Boolean).length
+      const practiceMode: Mode = { kind: 'words', value: wordCount }
+      setPracticeContext({
+        active: true,
+        title: ctx?.title || 'Targeted Practice Drill',
+        focus: ctx?.focus || 'Precision Training',
+        weaknessId: ctx?.weaknessId,
+      })
+      setModeState(practiceMode)
+      setPrompt(customPrompt)
+      setTyped('')
+      setPhase('idle')
+      setStartTime(null)
+      setNow(0)
+      setSamples([])
+      setRawSamples([])
+      setCounts({ correct: 0, incorrect: 0 })
+      setAnalytics(null)
+      setWeaknessProfile(null)
+      lastSampleRef.current = 0
+      keystrokesRef.current = []
+      correctRef.current = 0
+      typedLengthRef.current = 0
     },
-    [reset],
+    [],
   )
 
-  // initial setup
-  useEffect(() => {
-    setPrompt(buildPrompt(mode))
+  const exitPractice = useCallback(() => {
+    setPracticeContext(null)
+    const normalMode: Mode = { kind: 'time', value: 30 }
+    setModeState(normalMode)
+    setPrompt(buildPrompt(normalMode))
     setTyped('')
     setPhase('idle')
     setStartTime(null)
     setNow(0)
     setSamples([])
+    setRawSamples([])
     setCounts({ correct: 0, incorrect: 0 })
+    setAnalytics(null)
+    setWeaknessProfile(null)
     lastSampleRef.current = 0
-  }, [mode, buildPrompt])
+    keystrokesRef.current = []
+    correctRef.current = 0
+    typedLengthRef.current = 0
+  }, [buildPrompt])
+
+  // initial setup
+  useEffect(() => {
+    if (!practiceContext) {
+      setPrompt(buildPrompt(mode))
+    }
+    setTyped('')
+    setPhase('idle')
+    setStartTime(null)
+    setNow(0)
+    setSamples([])
+    setRawSamples([])
+    setCounts({ correct: 0, incorrect: 0 })
+    setAnalytics(null)
+    setWeaknessProfile(null)
+    lastSampleRef.current = 0
+    keystrokesRef.current = []
+    correctRef.current = 0
+    typedLengthRef.current = 0
+  }, [mode, buildPrompt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ticking clock while running
   useEffect(() => {
@@ -120,7 +212,9 @@ export function useTypingEngine() {
       if (elapsed - lastSampleRef.current >= 1) {
         lastSampleRef.current = elapsed
         const wpm = Math.max(0, Math.round(correctRef.current / 5 / (elapsed / 60)))
+        const rawWpm = Math.max(0, Math.round(typedLengthRef.current / 5 / (elapsed / 60)))
         setSamples((s) => [...s, wpm])
+        setRawSamples((s) => [...s, rawWpm])
       }
       if (mode.kind === 'time' && elapsed >= mode.value) {
         setNow(mode.value)
@@ -146,6 +240,18 @@ export function useTypingEngine() {
           playClack()
           const lastIndex = t.length - 1
           const wasCorrect = t[lastIndex] === prompt[lastIndex]
+
+          // Append raw event in O(1) time
+          keystrokesRef.current.push({
+            key: 'Backspace',
+            expected: prompt[lastIndex] || '',
+            timestamp: performance.now(),
+            isCorrect: false,
+            isBackspace: true,
+            charIndex: lastIndex,
+            wordIndex: Math.max(0, prompt.slice(0, lastIndex).split(' ').length - 1),
+          })
+
           setCounts((c) => ({
             correct: Math.max(0, c.correct - (wasCorrect ? 1 : 0)),
             incorrect: Math.max(0, c.incorrect - (wasCorrect ? 0 : 1)),
@@ -168,6 +274,20 @@ export function useTypingEngine() {
         if (t.length >= prompt.length && mode.kind === 'words') return t
 
         const isCorrect = key === prompt[t.length]
+        const charIndex = t.length
+        const wordIndex = Math.max(0, prompt.slice(0, charIndex).split(' ').length - 1)
+
+        // Append raw event in O(1) time
+        keystrokesRef.current.push({
+          key,
+          expected: prompt[charIndex] || '',
+          timestamp: performance.now(),
+          isCorrect,
+          isBackspace: false,
+          charIndex,
+          wordIndex,
+        })
+
         setCounts((c) => ({
           correct: c.correct + (isCorrect ? 1 : 0),
           incorrect: c.incorrect + (isCorrect ? 0 : 1),
@@ -221,17 +341,33 @@ export function useTypingEngine() {
     }
   }, [counts, typed.length, now, phase, mode])
 
-  // keep latest correct count available to the sampling loop
+  // keep latest correct and typed count available to the sampling loop
   useEffect(() => {
     correctRef.current = stats.correct
-  }, [stats.correct])
+    typedLengthRef.current = typed.length
+  }, [stats.correct, typed.length])
 
-  // ensure the final WPM is represented in the sparkline
+  // Process analytics & weaknesses when test finishes
   useEffect(() => {
-    if (phase === 'finished') {
+    if (phase === 'finished' && !analytics) {
+      const elapsed = mode.kind === 'time' ? mode.value : now
+      const finalAnalytics = processSessionAnalytics({
+        mode,
+        prompt,
+        typed,
+        elapsedSeconds: elapsed,
+        wpmSamples: samples.length > 0 ? [...samples, stats.wpm] : [stats.wpm],
+        rawWpmSamples: rawSamples.length > 0 ? [...rawSamples, stats.rawWpm] : [stats.rawWpm],
+        events: keystrokesRef.current,
+      })
+      const finalWeaknesses = analyzeWeaknesses(finalAnalytics, keystrokesRef.current)
+
+      setAnalytics(finalAnalytics)
+      setWeaknessProfile(finalWeaknesses)
       setSamples((s) => (s[s.length - 1] === stats.wpm ? s : [...s, stats.wpm]))
+      setRawSamples((s) => (s[s.length - 1] === stats.rawWpm ? s : [...s, stats.rawWpm]))
     }
-  }, [phase, stats.wpm])
+  }, [phase, analytics, mode, prompt, typed, now, samples, rawSamples, stats.wpm, stats.rawWpm])
 
   const timeLeft = mode.kind === 'time' ? Math.max(0, Math.ceil(mode.value - now)) : null
 
@@ -244,8 +380,14 @@ export function useTypingEngine() {
     chars,
     stats,
     samples,
+    rawSamples,
+    analytics,
+    weaknessProfile,
+    practiceContext,
     timeLeft,
     handleKey,
     reset,
+    startPractice,
+    exitPractice,
   }
 }

@@ -9,12 +9,13 @@ import {
 } from '@/lib/sound'
 
 const SERVER_SNAPSHOT: SoundSettings = { typing: true, errors: true }
+const getServerSnapshot = () => SERVER_SNAPSHOT
 
 export function useSoundSettings() {
   const settings = useSyncExternalStore(
     subscribeSound,
     getSoundSettings,
-    () => SERVER_SNAPSHOT,
+    getServerSnapshot,
   )
   return { settings, save: setSoundSettings }
 }

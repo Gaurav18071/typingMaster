@@ -2,19 +2,89 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTypingEngine } from '@/hooks/use-typing-engine'
+import { useAuth } from '@/hooks/use-auth'
+import { typingApi } from '@/lib/api/typing'
 import { FlapTile } from './flap-tile'
 import { StatStrip } from './stat-strip'
 import { ModeControls } from './mode-controls'
 import { ResultsPanel } from './results-panel'
 import { cn } from '@/lib/utils'
+import { Crosshair, X } from 'lucide-react'
 
 export function TypingConsole() {
-  const { mode, setMode, prompt, typed, phase, chars, stats, samples, timeLeft, handleKey, reset } =
-    useTypingEngine()
+  const {
+    mode,
+    setMode,
+    prompt,
+    typed,
+    phase,
+    chars,
+    stats,
+    samples,
+    rawSamples,
+    analytics,
+    weaknessProfile,
+    practiceContext,
+    timeLeft,
+    handleKey,
+    reset,
+    startPractice,
+    exitPractice,
+  } = useTypingEngine()
+  const { isAuthenticated, refreshProgress } = useAuth()
   const surfaceRef = useRef<HTMLDivElement>(null)
   const tilesRef = useRef<HTMLDivElement>(null)
   const [focused, setFocused] = useState(false)
   const [scroll, setScroll] = useState({ offset: 0, rowHeight: 0 })
+  const savedSessionRef = useRef<boolean>(false)
+
+  // Reset saved flag when test starts or resets
+  useEffect(() => {
+    if (phase === 'idle') {
+      savedSessionRef.current = false
+    }
+  }, [phase])
+
+  // Automatically save session to backend when authenticated
+  useEffect(() => {
+    if (phase === 'finished' && isAuthenticated && !savedSessionRef.current && stats.wpm > 0) {
+      savedSessionRef.current = true
+      const modeString = mode.kind === 'time' ? `time_${mode.value}` : `words_${mode.value}`
+      
+      const weaknessesPayload = weaknessProfile?.weaknesses?.map((w) => ({
+        target: w.target,
+        category: w.category,
+        errorRate: w.evidence.errorRate,
+        status: 'NEEDS_PRACTICE',
+      }))
+
+      typingApi
+        .saveSession({
+          mode: modeString,
+          durationSeconds: stats.elapsed || (mode.kind === 'time' ? mode.value : 30),
+          wpm: stats.wpm,
+          rawWpm: stats.rawWpm,
+          accuracy: stats.accuracy,
+          cpm: stats.cpm,
+          totalCharacters: stats.correct + stats.incorrect,
+          correctCharacters: stats.correct,
+          incorrectCharacters: stats.incorrect,
+          correctedErrors: analytics?.summary.correctedErrors || 0,
+          uncorrectedErrors: analytics?.summary.uncorrectedErrors || stats.incorrect,
+          backspaceCount: analytics?.summary.backspaceCount || 0,
+          completedAt: new Date().toISOString(),
+          weaknesses: weaknessesPayload,
+          isPractice: Boolean(practiceContext?.active),
+          practiceTarget: practiceContext?.focus || practiceContext?.title,
+        })
+        .then(() => {
+          refreshProgress()
+        })
+        .catch((err) => {
+          console.error('Failed to automatically persist typing session', err)
+        })
+    }
+  }, [phase, isAuthenticated, stats, mode, analytics, weaknessProfile, practiceContext, refreshProgress])
 
   const focusSurface = useCallback(() => {
     surfaceRef.current?.focus()
@@ -60,6 +130,31 @@ export function TypingConsole() {
 
   return (
     <div className="flex w-full flex-col items-center gap-8">
+      {/* Practice Mode Active Header Banner */}
+      {practiceContext?.active && (
+        <div className="flex w-full items-center justify-between gap-3 rounded-lg border border-amber/40 bg-amber/10 px-4 py-2.5 font-mono text-xs text-foreground shadow-sm">
+          <div className="flex items-center gap-2">
+            <Crosshair className="size-4 text-amber shrink-0 animate-pulse" />
+            <div>
+              <span className="font-bold text-amber uppercase tracking-wider">
+                {practiceContext.title}
+              </span>
+              <span className="mx-2 text-muted/60">·</span>
+              <span className="text-muted text-[11px]">{practiceContext.focus}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={exitPractice}
+            className="inline-flex items-center gap-1 rounded border border-amber/30 bg-tile px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted hover:text-foreground hover:bg-tile-edge transition-colors shrink-0"
+          >
+            <X className="size-3" />
+            <span>Exit Practice</span>
+          </button>
+        </div>
+      )}
+
       <StatStrip
         stats={stats}
         timeLeft={timeLeft}
@@ -71,9 +166,20 @@ export function TypingConsole() {
         <ResultsPanel
           stats={stats}
           samples={samples}
+          rawSamples={rawSamples}
+          analytics={analytics}
+          weaknessProfile={weaknessProfile}
           onRestart={() => reset()}
           onChangeTest={() => {
             reset()
+            surfaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          }}
+          onStartPractice={(rec) => {
+            startPractice(rec.drillPrompt, {
+              title: rec.title,
+              focus: rec.focus,
+              weaknessId: rec.id,
+            })
             surfaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
           }}
         />
@@ -91,6 +197,7 @@ export function TypingConsole() {
             'relative w-full rounded-lg border border-panel-edge bg-panel p-6 shadow-2xl shadow-black/20 outline-none sm:p-9',
             'transition-shadow',
             focused && 'ring-1 ring-amber/40',
+            practiceContext?.active && 'border-amber/30',
           )}
           style={{ perspective: '600px' }}
         >

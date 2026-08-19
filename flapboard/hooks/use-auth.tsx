@@ -12,7 +12,7 @@ interface AuthContextType {
   isLoading: boolean
   isAuthenticated: boolean
   login: (data: { email: string; password: string }) => Promise<void>
-  register: (data: { displayName: string; email: string; password: string }) => Promise<void>
+  register: (data: { name?: string; displayName?: string; email: string; password: string }) => Promise<void>
   logout: () => void
   refreshUser: () => Promise<void>
   refreshProgress: () => Promise<void>
@@ -80,7 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setActiveModal(null)
   }
 
-  const register = async (data: { displayName: string; email: string; password: string }) => {
+  const register = async (data: { name?: string; displayName?: string; email: string; password: string }) => {
     const res = await authApi.register(data)
     setUser(res.user)
     await refreshProgress()

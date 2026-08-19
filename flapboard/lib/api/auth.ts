@@ -2,10 +2,16 @@ import { apiClient, setStoredToken } from './client'
 import type { AuthResponseDto, UserDto } from './types'
 
 export const authApi = {
-  async register(data: { displayName: string; email: string; password: string }): Promise<AuthResponseDto> {
+  async register(data: { name?: string; displayName?: string; email: string; password: string }): Promise<AuthResponseDto> {
+    const payload = {
+      name: data.name || data.displayName,
+      displayName: data.displayName || data.name,
+      email: data.email,
+      password: data.password,
+    }
     const res = await apiClient<AuthResponseDto>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     })
     if (res.token) {
       setStoredToken(res.token)

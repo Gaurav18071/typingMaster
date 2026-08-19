@@ -1,13 +1,20 @@
 package com.flapboard.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public class RegisterRequest {
 
-    @NotBlank(message = "Display name is required")
-    @Size(min = 2, max = 50, message = "Display name must be between 2 and 50 characters")
+    @JsonProperty("name")
+    @JsonAlias({"displayName"})
+    @Size(min = 2, max = 50, message = "Name must be between 2 and 50 characters")
+    private String name;
+
+    @JsonProperty("displayName")
+    @JsonAlias({"name"})
     private String displayName;
 
     @NotBlank(message = "Email is required")
@@ -23,16 +30,31 @@ public class RegisterRequest {
 
     public RegisterRequest(String displayName, String email, String password) {
         this.displayName = displayName;
+        this.name = displayName;
         this.email = email;
         this.password = password;
     }
 
+    public String getName() {
+        return name != null && !name.trim().isEmpty() ? name : displayName;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+        if (this.displayName == null) {
+            this.displayName = name;
+        }
+    }
+
     public String getDisplayName() {
-        return displayName;
+        return displayName != null && !displayName.trim().isEmpty() ? displayName : name;
     }
 
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
+        if (this.name == null) {
+            this.name = displayName;
+        }
     }
 
     public String getEmail() {

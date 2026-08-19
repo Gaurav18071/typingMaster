@@ -24,6 +24,10 @@ public class User {
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false, length = 20)
+    private Role role = Role.USER;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -46,9 +50,14 @@ public class User {
     }
 
     public User(String displayName, String email, String passwordHash) {
+        this(displayName, email, passwordHash, Role.USER);
+    }
+
+    public User(String displayName, String email, String passwordHash, Role role) {
         this.displayName = displayName;
         this.email = email;
         this.passwordHash = passwordHash;
+        this.role = role != null ? role : Role.USER;
     }
 
     @PrePersist
@@ -56,6 +65,9 @@ public class User {
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
+        if (this.role == null) {
+            this.role = Role.USER;
+        }
     }
 
     @PreUpdate
@@ -79,6 +91,15 @@ public class User {
         this.displayName = displayName;
     }
 
+    // Name alias for displayName
+    public String getName() {
+        return displayName;
+    }
+
+    public void setName(String name) {
+        this.displayName = name;
+    }
+
     public String getEmail() {
         return email;
     }
@@ -93,6 +114,23 @@ public class User {
 
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    // Password alias
+    public String getPassword() {
+        return passwordHash;
+    }
+
+    public void setPassword(String password) {
+        this.passwordHash = password;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role != null ? role : Role.USER;
     }
 
     public Instant getCreatedAt() {
@@ -117,5 +155,29 @@ public class User {
 
     public void setTypingSessions(List<TypingSession> typingSessions) {
         this.typingSessions = typingSessions;
+    }
+
+    public List<UserWeakness> getUserWeaknesses() {
+        return userWeaknesses;
+    }
+
+    public void setUserWeaknesses(List<UserWeakness> userWeaknesses) {
+        this.userWeaknesses = userWeaknesses;
+    }
+
+    public List<UserSkill> getUserSkills() {
+        return userSkills;
+    }
+
+    public void setUserSkills(List<UserSkill> userSkills) {
+        this.userSkills = userSkills;
+    }
+
+    public List<AdaptivePracticeSession> getAdaptivePracticeSessions() {
+        return adaptivePracticeSessions;
+    }
+
+    public void setAdaptivePracticeSessions(List<AdaptivePracticeSession> adaptivePracticeSessions) {
+        this.adaptivePracticeSessions = adaptivePracticeSessions;
     }
 }

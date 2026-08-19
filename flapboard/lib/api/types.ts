@@ -2,8 +2,10 @@
 
 export interface UserDto {
   id: number
+  name?: string
   displayName: string
   email: string
+  role?: 'USER' | 'ADMIN'
   createdAt: string
 }
 

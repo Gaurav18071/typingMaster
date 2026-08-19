@@ -57,7 +57,7 @@ export function LoginModal() {
 
         {/* Badge & Title */}
         <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-amber/30 bg-amber/10 px-3 py-1 font-mono text-[10px] text-amber">
-          <span>Sprint 5 · Authentication</span>
+          <span>Flapboard · Authentication</span>
         </div>
 
         <h3 id="login-title" className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">

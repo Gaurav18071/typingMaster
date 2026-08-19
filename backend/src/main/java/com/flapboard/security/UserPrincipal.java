@@ -1,5 +1,6 @@
 package com.flapboard.security;
 
+import com.flapboard.entity.Role;
 import com.flapboard.entity.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -14,23 +15,29 @@ public class UserPrincipal implements UserDetails {
     private final String displayName;
     private final String email;
     private final String password;
+    private final Role role;
     private final Collection<? extends GrantedAuthority> authorities;
 
-    public UserPrincipal(Long id, String displayName, String email, String password, Collection<? extends GrantedAuthority> authorities) {
+    public UserPrincipal(Long id, String displayName, String email, String password, Role role, Collection<? extends GrantedAuthority> authorities) {
         this.id = id;
         this.displayName = displayName;
         this.email = email;
         this.password = password;
+        this.role = role != null ? role : Role.USER;
         this.authorities = authorities;
     }
 
     public static UserPrincipal create(User user) {
-        Collection<GrantedAuthority> authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"));
+        Role userRole = user.getRole() != null ? user.getRole() : Role.USER;
+        Collection<GrantedAuthority> authorities = Collections.singletonList(
+                new SimpleGrantedAuthority("ROLE_" + userRole.name())
+        );
         return new UserPrincipal(
                 user.getId(),
                 user.getDisplayName(),
                 user.getEmail(),
                 user.getPasswordHash(),
+                userRole,
                 authorities
         );
     }
@@ -43,8 +50,16 @@ public class UserPrincipal implements UserDetails {
         return displayName;
     }
 
+    public String getName() {
+        return displayName;
+    }
+
     public String getEmail() {
         return email;
+    }
+
+    public Role getRole() {
+        return role;
     }
 
     @Override

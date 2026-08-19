@@ -4,6 +4,7 @@ import com.flapboard.dto.request.LoginRequest;
 import com.flapboard.dto.request.RegisterRequest;
 import com.flapboard.dto.response.AuthResponse;
 import com.flapboard.dto.response.UserResponse;
+import com.flapboard.entity.Role;
 import com.flapboard.entity.User;
 import com.flapboard.exception.DuplicateEmailException;
 import com.flapboard.repository.UserRepository;
@@ -42,10 +43,15 @@ public class AuthService {
             throw new DuplicateEmailException("An account with email " + normalizedEmail + " already exists");
         }
 
+        String displayName = request.getName() != null && !request.getName().trim().isEmpty()
+                ? request.getName().trim()
+                : (request.getDisplayName() != null ? request.getDisplayName().trim() : "Typist");
+
         User user = new User(
-                request.getDisplayName().trim(),
+                displayName,
                 normalizedEmail,
-                passwordEncoder.encode(request.getPassword())
+                passwordEncoder.encode(request.getPassword()),
+                Role.USER
         );
 
         User savedUser = userRepository.save(user);
@@ -60,6 +66,7 @@ public class AuthService {
                 savedUser.getId(),
                 savedUser.getDisplayName(),
                 savedUser.getEmail(),
+                savedUser.getRole(),
                 savedUser.getCreatedAt()
         );
 
@@ -85,6 +92,7 @@ public class AuthService {
                 user.getId(),
                 user.getDisplayName(),
                 user.getEmail(),
+                user.getRole(),
                 user.getCreatedAt()
         );
 

@@ -56,7 +56,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("Should successfully register a new user and return JWT token")
+    @DisplayName("Should successfully register a new user and return JWT token with Role.USER")
     void testRegisterSuccess() throws Exception {
         RegisterRequest request = new RegisterRequest("SpeedTypist", "typist@flapboard.dev", "SecurePass123!");
 
@@ -67,7 +67,9 @@ public class AuthControllerTest {
                 .andExpect(jsonPath("$.token", notNullValue()))
                 .andExpect(jsonPath("$.tokenType", is("Bearer")))
                 .andExpect(jsonPath("$.user.displayName", is("SpeedTypist")))
+                .andExpect(jsonPath("$.user.name", is("SpeedTypist")))
                 .andExpect(jsonPath("$.user.email", is("typist@flapboard.dev")))
+                .andExpect(jsonPath("$.user.role", is("USER")))
                 .andExpect(jsonPath("$.user.passwordHash").doesNotExist())
                 .andExpect(jsonPath("$.user.password").doesNotExist());
     }
@@ -104,7 +106,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("Should login registered user and return valid token")
+    @DisplayName("Should login registered user and return valid token with role")
     void testLoginSuccess() throws Exception {
         RegisterRequest register = new RegisterRequest("LoginUser", "login@flapboard.dev", "ValidPass123!");
         mockMvc.perform(post("/api/auth/register")
@@ -118,7 +120,8 @@ public class AuthControllerTest {
                         .content(objectMapper.writeValueAsString(login)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token", notNullValue()))
-                .andExpect(jsonPath("$.user.email", is("login@flapboard.dev")));
+                .andExpect(jsonPath("$.user.email", is("login@flapboard.dev")))
+                .andExpect(jsonPath("$.user.role", is("USER")));
     }
 
     @Test
@@ -154,6 +157,8 @@ public class AuthControllerTest {
                         .header("Authorization", "Bearer " + auth.getToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName", is("MeUser")))
+                .andExpect(jsonPath("$.name", is("MeUser")))
+                .andExpect(jsonPath("$.role", is("USER")))
                 .andExpect(jsonPath("$.email", is("me@flapboard.dev")));
     }
 

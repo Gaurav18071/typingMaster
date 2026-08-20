@@ -46,6 +46,9 @@ public class User {
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<AdaptivePracticeSession> adaptivePracticeSessions = new ArrayList<>();
 
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<AiCoachingSession> aiCoachingSessions = new ArrayList<>();
+
     public User() {
     }
 
@@ -179,5 +182,13 @@ public class User {
 
     public void setAdaptivePracticeSessions(List<AdaptivePracticeSession> adaptivePracticeSessions) {
         this.adaptivePracticeSessions = adaptivePracticeSessions;
+    }
+
+    public List<AiCoachingSession> getAiCoachingSessions() {
+        return aiCoachingSessions;
+    }
+
+    public void setAiCoachingSessions(List<AiCoachingSession> aiCoachingSessions) {
+        this.aiCoachingSessions = aiCoachingSessions;
     }
 }

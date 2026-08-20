@@ -17,3 +17,8 @@ app:
     expiration-ms: 86400000
   cors:
     allowed-origins: http://localhost:3000
+  ai:
+    api-key: ""
+    model: gemini-2.5-flash
+    endpoint: https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent
+    enabled: true

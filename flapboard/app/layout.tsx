@@ -11,18 +11,21 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
   variable: '--font-display',
   weight: ['500', '600', '700'],
+  display: 'swap',
 })
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ['latin'],
   variable: '--font-ui',
   weight: ['400', '500', '600'],
+  display: 'swap',
 })
 
 const jetBrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   weight: ['400', '500', '700'],
+  display: 'swap',
 })
 
 export const metadata: Metadata = {

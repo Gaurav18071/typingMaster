@@ -53,6 +53,24 @@ public class CreateTypingSessionRequest {
     public CreateTypingSessionRequest() {
     }
 
+    public CreateTypingSessionRequest(String mode, Double durationSeconds, Integer wpm, Integer rawWpm,
+                                      Double accuracy, Integer cpm, Integer totalCharacters,
+                                      Integer correctCharacters, Integer incorrectCharacters,
+                                      Integer correctedErrors, Integer uncorrectedErrors, Integer backspaceCount) {
+        this.mode = mode;
+        this.durationSeconds = durationSeconds;
+        this.wpm = wpm;
+        this.rawWpm = rawWpm;
+        this.accuracy = accuracy;
+        this.cpm = cpm;
+        this.totalCharacters = totalCharacters;
+        this.correctCharacters = correctCharacters;
+        this.incorrectCharacters = incorrectCharacters;
+        this.correctedErrors = correctedErrors;
+        this.uncorrectedErrors = uncorrectedErrors;
+        this.backspaceCount = backspaceCount;
+    }
+
     public String getMode() {
         return mode;
     }

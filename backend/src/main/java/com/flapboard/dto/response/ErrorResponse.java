@@ -1,14 +1,18 @@
 package com.flapboard.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.time.Instant;
 import java.util.List;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class ErrorResponse {
 
     private Instant timestamp = Instant.now();
     private int status;
     private String error;
     private String message;
+    private String path;
     private List<String> fieldErrors;
 
     public ErrorResponse() {
@@ -20,10 +24,25 @@ public class ErrorResponse {
         this.message = message;
     }
 
+    public ErrorResponse(int status, String error, String message, String path) {
+        this.status = status;
+        this.error = error;
+        this.message = message;
+        this.path = path;
+    }
+
     public ErrorResponse(int status, String error, String message, List<String> fieldErrors) {
         this.status = status;
         this.error = error;
         this.message = message;
+        this.fieldErrors = fieldErrors;
+    }
+
+    public ErrorResponse(int status, String error, String message, String path, List<String> fieldErrors) {
+        this.status = status;
+        this.error = error;
+        this.message = message;
+        this.path = path;
         this.fieldErrors = fieldErrors;
     }
 
@@ -57,6 +76,14 @@ public class ErrorResponse {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public String getPath() {
+        return path;
+    }
+
+    public void setPath(String path) {
+        this.path = path;
     }
 
     public List<String> getFieldErrors() {

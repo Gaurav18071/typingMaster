@@ -89,7 +89,7 @@ public class AuthControllerTest {
                         .content(objectMapper.writeValueAsString(duplicate)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status", is(409)))
-                .andExpect(jsonPath("$.error", is("Email Conflict")));
+                .andExpect(jsonPath("$.error", is("EMAIL_ALREADY_EXISTS")));
     }
 
     @Test

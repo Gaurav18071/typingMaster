@@ -8,6 +8,36 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
+# Actuator Health & Observability Configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+# Springdoc OpenAPI / Swagger UI Configuration
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+    display-request-duration: true
+    enabled: true
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.flapboard: INFO
+    org.springframework.security: WARN
+    org.hibernate: WARN
+
 # App Security, JWT, & AI Configuration
 app:
   jwt:

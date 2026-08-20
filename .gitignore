@@ -1,19 +1,39 @@
-# v0 sandbox internal files
+# Dependencies
+node_modules/
+backend/target/
+*.class
+
+# Next.js Build Outputs
+.next/
+out/
+build/
+.vercel/
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env*.local
+*.env
+
+# Local Database Files & Logs
+flapboard-data*
+*.log
+*.sqlite
+
+# IDE & Editor Files
+.idea/
+.vscode/
+*.swp
+*.swo
+*.iml
+
+# OS Metadata
+.DS_Store
+Thumbs.db
+
+# v0 / Temporary sandbox files
 __v0_runtime_loader.js
 __v0_devtools.tsx
 __v0_jsx-dev-runtime.ts
 .snowflake/
 .v0-trash/
-.vercel/
-
-# Environment variables
-.env*.local
-
-# Common ignores
-node_modules
-.next/
-.DS_Store
-# Spring Boot / Maven
-backend/target/
-*.class
-

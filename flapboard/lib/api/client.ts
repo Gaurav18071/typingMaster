@@ -2,10 +2,12 @@ import type { ApiErrorDto } from './types'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 const TOKEN_STORAGE_KEY = 'flapboard_auth_token'
+const DEFAULT_TIMEOUT_MS = 15000
 
 export class ApiError extends Error {
   public status: number
   public fieldErrors?: string[]
+  public path?: string
   public raw: ApiErrorDto
 
   constructor(errorDto: ApiErrorDto) {
@@ -13,6 +15,7 @@ export class ApiError extends Error {
     this.name = 'ApiError'
     this.status = errorDto.status
     this.fieldErrors = errorDto.fieldErrors
+    this.path = errorDto.path
     this.raw = errorDto
   }
 }
@@ -31,17 +34,25 @@ export function setStoredToken(token: string | null): void {
   }
 }
 
+export interface ApiClientOptions extends RequestInit {
+  timeoutMs?: number
+}
+
 export async function apiClient<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: ApiClientOptions = {}
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
   const token = getStoredToken()
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...fetchOptions } = options
+
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
-    ...(options.headers as Record<string, string>),
+    ...(fetchOptions.headers as Record<string, string>),
   }
 
   if (token) {
@@ -50,9 +61,12 @@ export async function apiClient<T>(
 
   try {
     const response = await fetch(url, {
-      ...options,
+      ...fetchOptions,
       headers,
+      signal: controller.signal,
     })
+
+    clearTimeout(timeoutId)
 
     if (!response.ok) {
       let errorData: ApiErrorDto
@@ -64,6 +78,7 @@ export async function apiClient<T>(
           status: response.status,
           error: response.statusText,
           message: `Request failed with status ${response.status}`,
+          path: endpoint,
         }
       }
       throw new ApiError(errorData)
@@ -74,15 +89,29 @@ export async function apiClient<T>(
     }
 
     return await response.json()
-  } catch (error) {
+  } catch (error: any) {
+    clearTimeout(timeoutId)
+
     if (error instanceof ApiError) {
       throw error
     }
+
+    if (error?.name === 'AbortError') {
+      throw new ApiError({
+        timestamp: new Date().toISOString(),
+        status: 408,
+        error: 'REQUEST_TIMEOUT',
+        message: `Request to ${endpoint} timed out after ${timeoutMs}ms`,
+        path: endpoint,
+      })
+    }
+
     throw new ApiError({
       timestamp: new Date().toISOString(),
       status: 0,
-      error: 'Network Error',
+      error: 'NETWORK_ERROR',
       message: error instanceof Error ? error.message : 'Failed to connect to server',
+      path: endpoint,
     })
   }
 }

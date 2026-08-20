@@ -59,26 +59,25 @@ public class TypingSessionAuthorizationTest {
         userRepository.deleteAll();
     }
 
+    private String registerAndGetToken(String name, String email) throws Exception {
+        RegisterRequest register = new RegisterRequest(name, email, "Password123!");
+        MvcResult res = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(register)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        AuthResponse auth = objectMapper.readValue(res.getResponse().getContentAsString(), AuthResponse.class);
+        return auth.getToken();
+    }
+
     @Test
     @DisplayName("MANDATORY SECURITY TEST: User B cannot access User A's session -> Returns 403 Forbidden")
     void testCrossUserSessionAccessDenied() throws Exception {
         // 1. Register User A
-        RegisterRequest registerUserA = new RegisterRequest("User A", "usera@flapboard.dev", "PasswordA123!");
-        MvcResult resA = mockMvc.perform(post("/api/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(registerUserA)))
-                .andExpect(status().isCreated())
-                .andReturn();
-        AuthResponse authA = objectMapper.readValue(resA.getResponse().getContentAsString(), AuthResponse.class);
+        String tokenA = registerAndGetToken("User A", "usera@flapboard.dev");
 
         // 2. Register User B
-        RegisterRequest registerUserB = new RegisterRequest("User B", "userb@flapboard.dev", "PasswordB123!");
-        MvcResult resB = mockMvc.perform(post("/api/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(registerUserB)))
-                .andExpect(status().isCreated())
-                .andReturn();
-        AuthResponse authB = objectMapper.readValue(resB.getResponse().getContentAsString(), AuthResponse.class);
+        String tokenB = registerAndGetToken("User B", "userb@flapboard.dev");
 
         // 3. User A creates typing session
         CreateTypingSessionRequest createReq = new CreateTypingSessionRequest();
@@ -97,7 +96,7 @@ public class TypingSessionAuthorizationTest {
         createReq.setCompletedAt(Instant.now());
 
         MvcResult sessionResult = mockMvc.perform(post("/api/typing/sessions")
-                        .header("Authorization", "Bearer " + authA.getToken())
+                        .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createReq)))
                 .andExpect(status().isCreated())
@@ -109,21 +108,21 @@ public class TypingSessionAuthorizationTest {
 
         // 4. User A requests own session -> SUCCESS (200 OK)
         mockMvc.perform(get("/api/typing/sessions/" + sessionAId)
-                        .header("Authorization", "Bearer " + authA.getToken()))
+                        .header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id", is(sessionAId.intValue())))
                 .andExpect(jsonPath("$.wpm", is(95)));
 
         // 5. User B attempts to access User A's session -> FORBIDDEN (403 Access Denied)
         mockMvc.perform(get("/api/typing/sessions/" + sessionAId)
-                        .header("Authorization", "Bearer " + authB.getToken()))
+                        .header("Authorization", "Bearer " + tokenB))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status", is(403)))
-                .andExpect(jsonPath("$.error", is("Forbidden")));
+                .andExpect(jsonPath("$.error", is("FORBIDDEN")));
 
         // 6. User B requests list of sessions -> does NOT include User A's session
         mockMvc.perform(get("/api/typing/sessions")
-                        .header("Authorization", "Bearer " + authB.getToken()))
+                        .header("Authorization", "Bearer " + tokenB))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
     }
@@ -131,13 +130,7 @@ public class TypingSessionAuthorizationTest {
     @Test
     @DisplayName("Should correctly calculate aggregate progress metrics for user")
     void testUserProgressCalculation() throws Exception {
-        RegisterRequest register = new RegisterRequest("Pro Typist", "pro@flapboard.dev", "FastPass123!");
-        MvcResult res = mockMvc.perform(post("/api/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(register)))
-                .andExpect(status().isCreated())
-                .andReturn();
-        AuthResponse auth = objectMapper.readValue(res.getResponse().getContentAsString(), AuthResponse.class);
+        String token = registerAndGetToken("Pro Typist", "pro@flapboard.dev");
 
         // Create Session 1: 80 WPM, 96% accuracy, 30s
         CreateTypingSessionRequest req1 = new CreateTypingSessionRequest();
@@ -152,7 +145,7 @@ public class TypingSessionAuthorizationTest {
         req1.setIncorrectCharacters(8);
 
         mockMvc.perform(post("/api/typing/sessions")
-                        .header("Authorization", "Bearer " + auth.getToken())
+                        .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req1)))
                 .andExpect(status().isCreated());
@@ -170,14 +163,14 @@ public class TypingSessionAuthorizationTest {
         req2.setIncorrectCharacters(10);
 
         mockMvc.perform(post("/api/typing/sessions")
-                        .header("Authorization", "Bearer " + auth.getToken())
+                        .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req2)))
                 .andExpect(status().isCreated());
 
         // Check progress endpoint
         mockMvc.perform(get("/api/users/me/progress")
-                        .header("Authorization", "Bearer " + auth.getToken()))
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bestWpm", is(100)))
                 .andExpect(jsonPath("$.avgWpm", is(90.0)))
@@ -185,5 +178,69 @@ public class TypingSessionAuthorizationTest {
                 .andExpect(jsonPath("$.totalTests", is(2)))
                 .andExpect(jsonPath("$.totalTimeSeconds", is(90.0)))
                 .andExpect(jsonPath("$.latestSession.wpm", is(100)));
+    }
+
+    @Test
+    @DisplayName("Should return 404 Not Found when session does not exist")
+    void testSessionNotFoundReturns404() throws Exception {
+        String token = registerAndGetToken("NotFoundUser", "notfound@flapboard.dev");
+
+        mockMvc.perform(get("/api/typing/sessions/999999")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status", is(404)))
+                .andExpect(jsonPath("$.error", is("RESOURCE_NOT_FOUND")));
+    }
+
+    @Test
+    @DisplayName("Should reject invalid typing session payload with 400 Bad Request and validation errors")
+    void testCreateSessionValidationRejection() throws Exception {
+        String token = registerAndGetToken("InvalidTester", "invalid@flapboard.dev");
+
+        CreateTypingSessionRequest badReq = new CreateTypingSessionRequest();
+        // Missing mode, negative wpm, zero duration
+        badReq.setWpm(-10);
+        badReq.setDurationSeconds(0.0);
+
+        mockMvc.perform(post("/api/typing/sessions")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(badReq)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.error", is("VALIDATION_FAILED")))
+                .andExpect(jsonPath("$.fieldErrors", hasSize(greaterThan(0))));
+    }
+
+    @Test
+    @DisplayName("Should support pagination parameters on getSessions")
+    void testUserSessionsPagination() throws Exception {
+        String token = registerAndGetToken("PagedUser", "paged@flapboard.dev");
+
+        for (int i = 1; i <= 3; i++) {
+            CreateTypingSessionRequest req = new CreateTypingSessionRequest();
+            req.setMode("time_30");
+            req.setDurationSeconds(30.0);
+            req.setWpm(60 + i * 5);
+            req.setRawWpm(65 + i * 5);
+            req.setAccuracy(95.0);
+            req.setCpm(300);
+            req.setTotalCharacters(150);
+            req.setCorrectCharacters(145);
+            req.setIncorrectCharacters(5);
+
+            mockMvc.perform(post("/api/typing/sessions")
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isCreated());
+        }
+
+        mockMvc.perform(get("/api/typing/sessions?page=0&size=2")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.page.totalElements", is(3)))
+                .andExpect(jsonPath("$.page.totalPages", is(2)));
     }
 }

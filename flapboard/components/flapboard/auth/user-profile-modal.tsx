@@ -28,6 +28,16 @@ export function UserProfileModal() {
     }
   }, [activeModal, user])
 
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && activeModal === 'profile') {
+        closeModals()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [activeModal, closeModals])
+
   if (activeModal !== 'profile' || !user) return null
 
   const formattedDate = user.createdAt

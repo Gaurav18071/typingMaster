@@ -12,6 +12,16 @@ export function LoginModal() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && activeModal === 'login') {
+        closeModals()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [activeModal, closeModals])
+
   if (activeModal !== 'login') return null
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -29,15 +29,48 @@ const jetBrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Flapboard — Typing Speed Test & Analytics Engine',
+  metadataBase: new URL('https://flapboard.dev'),
+  title: 'Flapboard — AI-Powered Mechanical Typing Platform & Performance Intelligence',
   description:
-    'A split-flap departure-board typing speed test. Watch every character flip into place with persistent accounts and diagnostic weakness intelligence.',
-  generator: 'v0.app',
+    'Experience tactile split-flap departure-board typing with zero-latency keystroke analytics, 100% deterministic adaptive drills, and an LLM-powered AI coach that targets your actual weaknesses.',
+  keywords: [
+    'typing test',
+    'typing speed test',
+    'wpm test',
+    'split-flap display',
+    'adaptive typing',
+    'ai typing coach',
+    'keystroke analytics',
+    'mechanical typing',
+  ],
+  authors: [{ name: 'Gaurav Mishra' }],
+  creator: 'Flapboard Team',
+  openGraph: {
+    title: 'Flapboard — Split-Flap Typing Engine & Performance Intelligence',
+    description:
+      'Train muscle memory on an authentic split-flap departure board interface with deterministic weakness tracking and personalized AI coaching.',
+    url: 'https://flapboard.dev',
+    siteName: 'Flapboard',
+    locale: 'en_US',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Flapboard — Intelligent Split-Flap Typing Experience',
+    description:
+      'Zero-latency keystroke analytics, deterministic adaptive practice, and AI coaching on an animated split-flap display.',
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 }
 
 export const viewport: Viewport = {
   colorScheme: 'dark light',
   themeColor: '#1C1E22',
+  width: 'device-width',
+  initialScale: 1,
 }
 
 export default function RootLayout({
@@ -51,7 +84,7 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${jetBrainsMono.variable} bg-background`}
       suppressHydrationWarning
     >
-      <body className="antialiased" suppressHydrationWarning>
+      <body className="antialiased selection:bg-amber/30 selection:text-amber-100" suppressHydrationWarning>
         <AuthProvider>
           {children}
           <LoginModal />
@@ -63,4 +96,3 @@ export default function RootLayout({
     </html>
   )
 }
-

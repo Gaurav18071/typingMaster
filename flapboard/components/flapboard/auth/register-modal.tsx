@@ -14,6 +14,16 @@ export function RegisterModal() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && activeModal === 'register') {
+        closeModals()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [activeModal, closeModals])
+
   if (activeModal !== 'register') return null
 
   const handleSubmit = async (e: React.FormEvent) => {

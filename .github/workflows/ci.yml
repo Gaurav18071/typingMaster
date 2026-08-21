@@ -1,0 +1,103 @@
+name: Flapboard CI / CD Pipeline
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  frontend-ci:
+    name: Frontend Quality & Build (Next.js 16)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: flapboard/package-lock.json
+
+      - name: Install Dependencies
+        working-directory: flapboard
+        run: npm ci
+
+      - name: Build Next.js Application
+        working-directory: flapboard
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8080
+          NEXT_TELEMETRY_DISABLED: 1
+        run: npm run build
+
+  backend-ci:
+    name: Backend Tests & Build (Java 21 / Spring Boot 3.4)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: flapboard_ci
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21 (Eclipse Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Run Backend Automated Tests (29 Tests)
+        working-directory: backend
+        env:
+          SPRING_PROFILES_ACTIVE: test
+          JWT_SECRET: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+          JWT_EXPIRATION_MS: 86400000
+        run: mvn clean test -B
+
+      - name: Package Executable Spring Boot JAR
+        working-directory: backend
+        run: mvn clean package -DskipTests -B
+
+  docker-validation:
+    name: Docker Image Build Validation
+    needs: [frontend-ci, backend-ci]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Backend Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: false
+          tags: flapboard-backend:ci
+
+      - name: Build Frontend Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./flapboard
+          file: ./flapboard/Dockerfile
+          build-args: |
+            NEXT_PUBLIC_API_URL=http://localhost:8080
+          push: false
+          tags: flapboard-frontend:ci

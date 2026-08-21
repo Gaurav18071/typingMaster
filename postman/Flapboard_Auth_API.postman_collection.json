@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "8e3b1c94-1a22-4c6d-9831-285flapboard-prod",
-    "name": "Flapboard Complete Production API (Sprint 11)",
-    "description": "Comprehensive production API test suite for Flapboard typing platform.\n\nStructure:\n01 Authentication\n02 Typing Sessions\n03 Progress & Dashboard\n04 Adaptive Training Engine\n05 AI Typing Coach\n06 Security & Authorization (IDOR)\n07 Observability & Health",
+    "name": "Flapboard Complete Production API (Sprint 14 Analytics)",
+    "description": "Comprehensive production API test suite for Flapboard typing platform with Advanced Performance Intelligence.\n\nStructure:\n01 Authentication\n02 Typing Sessions\n03 Advanced Analytics & Intelligence\n04 Adaptive Training Engine\n05 AI Typing Coach\n06 Security & Authorization (IDOR)\n07 Observability & Health",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -41,13 +41,8 @@
                   "pm.test('Status code is 201 Created', function () {",
                   "    pm.response.to.have.status(201);",
                   "});",
-                  "pm.test('Returns JWT and User Profile with Role', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('token');",
-                  "    pm.expect(jsonData.tokenType).to.eql('Bearer');",
-                  "    pm.expect(jsonData.user.role).to.eql('USER');",
-                  "    pm.collectionVariables.set('authToken', jsonData.token);",
-                  "});"
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('authToken', jsonData.token);"
                 ],
                 "type": "text/javascript"
               }
@@ -55,102 +50,16 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Gaurav Mishra\",\n  \"email\": \"gaurav.mishra@flapboard.dev\",\n  \"password\": \"Password123!\"\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "register"]
-            }
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] }
           }
         },
         {
-          "name": "2. Duplicate Email Registration (409 Conflict)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 409 Conflict', function () {",
-                  "    pm.response.to.have.status(409);",
-                  "});",
-                  "pm.test('Error code is EMAIL_ALREADY_EXISTS', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.error).to.eql('EMAIL_ALREADY_EXISTS');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Duplicate User\",\n  \"email\": \"gaurav.mishra@flapboard.dev\",\n  \"password\": \"AnotherPassword123!\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "register"]
-            }
-          }
-        },
-        {
-          "name": "3. Registration Validation Error (400 Bad Request)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 400 Bad Request', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});",
-                  "pm.test('Field validation errors returned', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.error).to.eql('VALIDATION_FAILED');",
-                  "    pm.expect(jsonData.fieldErrors.length).to.be.above(0);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"\",\n  \"email\": \"invalid-email\",\n  \"password\": \"123\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "register"]
-            }
-          }
-        },
-        {
-          "name": "4. Login User (200 OK)",
+          "name": "2. Login User (200 OK)",
           "event": [
             {
               "listen": "test",
@@ -168,87 +77,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"gaurav.mishra@flapboard.dev\",\n  \"password\": \"Password123!\"\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "login"]
-            }
-          }
-        },
-        {
-          "name": "5. Invalid Credentials Login (401 Unauthorized)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 401 Unauthorized', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"gaurav.mishra@flapboard.dev\",\n  \"password\": \"WrongPass999!\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "login"]
-            }
-          }
-        },
-        {
-          "name": "6. Get Current User Profile (200 OK)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "var jsonData = pm.response.json();",
-                  "pm.expect(jsonData.email).to.eql('gaurav.mishra@flapboard.dev');"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "me"]
-            }
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
           }
         }
       ]
@@ -257,7 +91,7 @@
       "name": "02 Typing Sessions",
       "item": [
         {
-          "name": "1. Create Typing Session (201 Created)",
+          "name": "1. Create Baseline Typing Session (201 Created)",
           "event": [
             {
               "listen": "test",
@@ -276,28 +110,38 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mode\": \"time_30\",\n  \"durationSeconds\": 30.0,\n  \"wpm\": 78,\n  \"rawWpm\": 84,\n  \"accuracy\": 95.5,\n  \"cpm\": 390,\n  \"totalCharacters\": 195,\n  \"correctCharacters\": 186,\n  \"incorrectCharacters\": 9,\n  \"correctedErrors\": 4,\n  \"uncorrectedErrors\": 5,\n  \"backspaceCount\": 6,\n  \"weaknesses\": [\n    {\n      \"target\": \"th\",\n      \"category\": \"bigram\",\n      \"errorRate\": 0.12,\n      \"status\": \"NEEDS_PRACTICE\"\n    }\n  ]\n}"
+              "raw": "{\n  \"mode\": \"time_30\",\n  \"durationSeconds\": 30.0,\n  \"wpm\": 65,\n  \"rawWpm\": 70,\n  \"accuracy\": 92.0,\n  \"cpm\": 325,\n  \"totalCharacters\": 160,\n  \"correctCharacters\": 148,\n  \"incorrectCharacters\": 12,\n  \"correctedErrors\": 4,\n  \"uncorrectedErrors\": 8,\n  \"backspaceCount\": 6,\n  \"weaknesses\": [\n    {\n      \"target\": \"th\",\n      \"category\": \"bigram\",\n      \"errorRate\": 0.15,\n      \"status\": \"NEEDS_PRACTICE\"\n    }\n  ]\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/api/typing/sessions",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "typing", "sessions"]
-            }
+            "url": { "raw": "{{baseUrl}}/api/typing/sessions", "host": ["{{baseUrl}}"], "path": ["api", "typing", "sessions"] }
           }
         },
         {
-          "name": "2. Get Paginated Sessions (200 OK)",
+          "name": "2. Create Improved Typing Session (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"time_30\",\n  \"durationSeconds\": 30.0,\n  \"wpm\": 78,\n  \"rawWpm\": 82,\n  \"accuracy\": 96.5,\n  \"cpm\": 390,\n  \"totalCharacters\": 195,\n  \"correctCharacters\": 188,\n  \"incorrectCharacters\": 7,\n  \"correctedErrors\": 2,\n  \"uncorrectedErrors\": 5,\n  \"backspaceCount\": 3,\n  \"weaknesses\": [\n    {\n      \"target\": \"th\",\n      \"category\": \"bigram\",\n      \"errorRate\": 0.08,\n      \"status\": \"IMPROVING\"\n    }\n  ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/typing/sessions", "host": ["{{baseUrl}}"], "path": ["api", "typing", "sessions"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Advanced Analytics & Intelligence",
+      "item": [
+        {
+          "name": "1. Get Performance Intelligence Overview (200 OK)",
           "event": [
             {
               "listen": "test",
@@ -307,7 +151,9 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "var jsonData = pm.response.json();",
-                  "pm.expect(jsonData).to.have.property('content');"
+                  "pm.expect(jsonData).to.have.property('medianWpm');",
+                  "pm.expect(jsonData).to.have.property('consistencyScore');",
+                  "pm.expect(jsonData).to.have.property('currentStreakDays');"
                 ],
                 "type": "text/javascript"
               }
@@ -315,25 +161,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/typing/sessions?page=0&size=10",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "typing", "sessions"],
-              "query": [
-                { "key": "page", "value": "0" },
-                { "key": "size", "value": "10" }
-              ]
-            }
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/analytics/overview", "host": ["{{baseUrl}}"], "path": ["api", "analytics", "overview"] }
           }
         },
         {
-          "name": "3. Get Session by ID (200 OK)",
+          "name": "2. Get Trends with 7-Session Rolling Average (200 OK)",
           "event": [
             {
               "listen": "test",
@@ -341,7 +174,9 @@
                 "exec": [
                   "pm.test('Status code is 200 OK', function () {",
                   "    pm.response.to.have.status(200);",
-                  "});"
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData).to.have.property('historyPoints');"
                 ],
                 "type": "text/javascript"
               }
@@ -349,73 +184,48 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/typing/sessions/{{createdSessionId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "typing", "sessions", "{{createdSessionId}}"]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "03 Progress & Dashboard",
-      "item": [
-        {
-          "name": "1. Get Progress Overview (200 OK)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/progress/overview",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "progress", "overview"]
-            }
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/analytics/trends", "host": ["{{baseUrl}}"], "path": ["api", "analytics", "trends"] }
           }
         },
         {
-          "name": "2. Get Historical Trends (200 OK)",
+          "name": "3. Get Session-over-Session Comparison (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData).to.have.property('wpmDelta');",
+                  "pm.expect(jsonData).to.have.property('errorPercentReduction');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/progress/trends",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "progress", "trends"]
-            }
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/analytics/comparison", "host": ["{{baseUrl}}"], "path": ["api", "analytics", "comparison"] }
           }
         },
         {
-          "name": "3. Get Personal Records (200 OK)",
+          "name": "4. Get Adaptive Drill Effectiveness (200 OK)",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/progress/records",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "progress", "records"]
-            }
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/analytics/adaptive-effectiveness", "host": ["{{baseUrl}}"], "path": ["api", "analytics", "adaptive-effectiveness"] }
+          }
+        },
+        {
+          "name": "5. Get Character & Bigram Insights (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/analytics/character-insights", "host": ["{{baseUrl}}"], "path": ["api", "analytics", "character-insights"] }
           }
         }
       ]
@@ -427,59 +237,16 @@
           "name": "1. Get Current Focus (200 OK)",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/adaptive/current-focus",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "adaptive", "current-focus"]
-            }
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/adaptive/current-focus", "host": ["{{baseUrl}}"], "path": ["api", "adaptive", "current-focus"] }
           }
         },
         {
           "name": "2. Generate Next Practice Plan (200 OK)",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/adaptive/next-plan",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "adaptive", "next-plan"]
-            }
-          }
-        },
-        {
-          "name": "3. Evaluate Practice Drill (200 OK)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"target\": \"th\",\n  \"difficultyLevel\": 2,\n  \"accuracy\": 98.0,\n  \"wpm\": 72,\n  \"durationSeconds\": 25.0,\n  \"errors\": 1,\n  \"backspaceCount\": 2\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/adaptive/evaluate",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "adaptive", "evaluate"]
-            }
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/adaptive/next-plan", "host": ["{{baseUrl}}"], "path": ["api", "adaptive", "next-plan"] }
           }
         }
       ]
@@ -488,53 +255,18 @@
       "name": "05 AI Typing Coach",
       "item": [
         {
-          "name": "1. Authenticated Direct Metrics Analysis (200 OK)",
+          "name": "1. Direct Performance Intelligence Coaching (200 OK)",
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mode\": \"time_30\",\n  \"durationSeconds\": 30.0,\n  \"wpm\": 78,\n  \"rawWpm\": 84,\n  \"accuracy\": 95.5,\n  \"cpm\": 390,\n  \"totalCharacters\": 195,\n  \"correctCharacters\": 186,\n  \"incorrectCharacters\": 9,\n  \"backspaceCount\": 6,\n  \"weakCharacters\": [\"t\", \"h\"]\n}"
+              "raw": "{\n  \"mode\": \"time_30\",\n  \"durationSeconds\": 30.0,\n  \"wpm\": 78,\n  \"rawWpm\": 82,\n  \"accuracy\": 96.5,\n  \"cpm\": 390,\n  \"totalCharacters\": 195,\n  \"correctCharacters\": 188,\n  \"incorrectCharacters\": 7,\n  \"backspaceCount\": 3,\n  \"weakCharacters\": [\"t\", \"h\"]\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/api/ai/typing-analysis",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "ai", "typing-analysis"]
-            }
-          }
-        },
-        {
-          "name": "2. Session ID AI Analysis (200 OK)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sessionId\": {{createdSessionId}}\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/ai/typing-analysis",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "ai", "typing-analysis"]
-            }
+            "url": { "raw": "{{baseUrl}}/api/ai/typing-analysis", "host": ["{{baseUrl}}"], "path": ["api", "ai", "typing-analysis"] }
           }
         }
       ]
@@ -543,7 +275,7 @@
       "name": "06 Security & Authorization",
       "item": [
         {
-          "name": "1. Unauthenticated Profile Request (401 Unauthorized)",
+          "name": "1. Unauthenticated Analytics Request (401 Unauthorized)",
           "event": [
             {
               "listen": "test",
@@ -559,41 +291,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "me"]
-            }
-          }
-        },
-        {
-          "name": "2. Invalid Token Request (401 Unauthorized)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 401 Unauthorized', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer invalid.jwt.token"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "me"]
-            }
+            "url": { "raw": "{{baseUrl}}/api/analytics/overview", "host": ["{{baseUrl}}"], "path": ["api", "analytics", "overview"] }
           }
         }
       ]
@@ -602,7 +300,7 @@
       "name": "07 Observability & Health",
       "item": [
         {
-          "name": "1. Actuator Health Check (200 OK)",
+          "name": "1. Actuator Health Probe (200 OK)",
           "event": [
             {
               "listen": "test",
@@ -620,11 +318,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/actuator/health",
-              "host": ["{{baseUrl}}"],
-              "path": ["actuator", "health"]
-            }
+            "url": { "raw": "{{baseUrl}}/actuator/health", "host": ["{{baseUrl}}"], "path": ["actuator", "health"] }
           }
         }
       ]

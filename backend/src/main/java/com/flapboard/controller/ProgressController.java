@@ -106,4 +106,32 @@ public class ProgressController {
         NextActionRecommendation response = progressAnalyticsService.getNextRecommendation(principal);
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/performance-intelligence")
+    @Operation(summary = "Get performance intelligence profile", description = "Calculates median WPM, consistency score, improvement score, and streaks.")
+    public ResponseEntity<PerformanceIntelligenceOverviewResponse> getPerformanceIntelligence(@AuthenticationPrincipal UserPrincipal principal) {
+        PerformanceIntelligenceOverviewResponse response = progressAnalyticsService.getPerformanceIntelligenceOverview(principal);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/comparison")
+    @Operation(summary = "Get session-over-session comparison", description = "Compares the two most recent typing sessions with delta metrics.")
+    public ResponseEntity<SessionComparisonResponse> getSessionComparison(@AuthenticationPrincipal UserPrincipal principal) {
+        SessionComparisonResponse response = progressAnalyticsService.getSessionComparison(principal);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/adaptive-effectiveness")
+    @Operation(summary = "Get adaptive drill effectiveness", description = "Measures before vs after error rates and accuracy gains across practice drills.")
+    public ResponseEntity<AdaptiveEffectivenessResponse> getAdaptiveEffectiveness(@AuthenticationPrincipal UserPrincipal principal) {
+        AdaptiveEffectivenessResponse response = progressAnalyticsService.getAdaptiveEffectiveness(principal);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/character-insights")
+    @Operation(summary = "Get character and bigram insights", description = "Returns most problematic keys, error rates, and bigram patterns.")
+    public ResponseEntity<CharacterInsightsResponse> getCharacterInsights(@AuthenticationPrincipal UserPrincipal principal) {
+        CharacterInsightsResponse response = progressAnalyticsService.getCharacterInsights(principal);
+        return ResponseEntity.ok(response);
+    }
 }

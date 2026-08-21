@@ -109,7 +109,11 @@ public class GeminiLlmClient implements LlmClient {
         if (req.getRecentAvgWpm() != null && req.getRecentAvgWpm() > 0) {
             sb.append("- User Historical Baseline: Avg WPM ").append(String.format(Locale.US, "%.1f", req.getRecentAvgWpm()))
                     .append(", Avg Accuracy ").append(String.format(Locale.US, "%.1f", req.getRecentAvgAccuracy()))
-                    .append("% across ").append(req.getTotalUserSessions() != null ? req.getTotalUserSessions() : 0).append(" tests\n");
+                    .append("% across ").append(req.getTotalUserSessions() != null ? req.getTotalUserSessions() : 0).append(" tests");
+            if (req.getConsistencyScore() != null) {
+                sb.append(", Consistency Score: ").append(String.format(Locale.US, "%.1f", req.getConsistencyScore())).append("%");
+            }
+            sb.append("\n");
         }
 
         return sb.toString();

@@ -6,17 +6,24 @@ import { useAuth } from '@/hooks/use-auth'
 import {
   progressApi,
   DashboardOverviewDto,
+  PerformanceIntelligenceDto,
   ProgressTrendsDto,
   PersonalRecordsDto,
   WeaknessProgressDto,
   PracticeHistoryItemDto,
   NextActionRecommendationDto,
+  SessionComparisonDto,
+  AdaptiveEffectivenessDto,
+  CharacterInsightsDto,
 } from '@/lib/api/progress'
 import { adaptiveApi, UserSkillProfileDto, CurrentFocusDto } from '@/lib/api/adaptive'
 import { typingApi } from '@/lib/api/typing'
 import type { TypingSessionDto } from '@/lib/api/types'
 import { CurrentFocusCard } from './current-focus-card'
 import { OverviewMetricsCard } from './overview-metrics-card'
+import { SessionComparisonCard } from './session-comparison-card'
+import { AdaptiveEffectivenessCard } from './adaptive-effectiveness-card'
+import { CharacterInsightsCard } from './character-insights-card'
 import { WpmTrendChart } from './wpm-trend-chart'
 import { PersonalRecordsCard } from './personal-records-card'
 import { WeaknessProgressCard } from './weakness-progress-card'
@@ -35,6 +42,10 @@ export function ProgressDashboard() {
 
   const [currentFocus, setCurrentFocus] = useState<CurrentFocusDto | null>(null)
   const [overview, setOverview] = useState<DashboardOverviewDto | null>(null)
+  const [performanceIntelligence, setPerformanceIntelligence] = useState<PerformanceIntelligenceDto | null>(null)
+  const [sessionComparison, setSessionComparison] = useState<SessionComparisonDto | null>(null)
+  const [adaptiveEffectiveness, setAdaptiveEffectiveness] = useState<AdaptiveEffectivenessDto | null>(null)
+  const [characterInsights, setCharacterInsights] = useState<CharacterInsightsDto | null>(null)
   const [trends, setTrends] = useState<ProgressTrendsDto | null>(null)
   const [records, setRecords] = useState<PersonalRecordsDto | null>(null)
   const [weaknesses, setWeaknesses] = useState<WeaknessProgressDto | null>(null)
@@ -57,6 +68,10 @@ export function ProgressDashboard() {
       const [
         focusRes,
         overviewRes,
+        intelRes,
+        comparisonRes,
+        effectivenessRes,
+        insightsRes,
         trendsRes,
         recordsRes,
         weaknessesRes,
@@ -67,6 +82,10 @@ export function ProgressDashboard() {
       ] = await Promise.all([
         adaptiveApi.getCurrentFocus().catch(() => null),
         progressApi.getOverview(),
+        progressApi.getPerformanceIntelligence().catch(() => null),
+        progressApi.getComparison().catch(() => null),
+        progressApi.getAdaptiveEffectiveness().catch(() => null),
+        progressApi.getCharacterInsights().catch(() => null),
         progressApi.getTrends(),
         progressApi.getRecords(),
         progressApi.getWeaknesses(),
@@ -78,6 +97,10 @@ export function ProgressDashboard() {
 
       if (focusRes) setCurrentFocus(focusRes)
       setOverview(overviewRes)
+      if (intelRes) setPerformanceIntelligence(intelRes)
+      if (comparisonRes) setSessionComparison(comparisonRes)
+      if (effectivenessRes) setAdaptiveEffectiveness(effectivenessRes)
+      if (insightsRes) setCharacterInsights(insightsRes)
       setTrends(trendsRes)
       setRecords(recordsRes)
       setWeaknesses(weaknessesRes)
@@ -190,10 +213,10 @@ export function ProgressDashboard() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-white/5 pb-4">
         <div>
           <div className="font-mono text-[10px] uppercase tracking-widest text-amber-400">
-            // Flapboard Progress & Intelligence
+            // Flapboard Advanced Performance Intelligence
           </div>
           <h1 className="mt-1 font-mono text-2xl font-black tracking-tight text-neutral-100">
-            Performance Dashboard
+            Performance Intelligence Dashboard
           </h1>
         </div>
 
@@ -228,10 +251,25 @@ export function ProgressDashboard() {
         onStartPractice={() => setIsTrainerOpen(true)}
       />
 
-      {/* 2. Overview Metrics */}
-      <OverviewMetricsCard overview={overview} />
+      {/* 2. Overview Metrics & Consistency / Streak Intel */}
+      <OverviewMetricsCard overview={performanceIntelligence || overview} />
 
-      {/* 3. Skill Mastery & Adaptive Learning Matrix */}
+      {/* 3. Session-over-Session Comparison */}
+      {sessionComparison && sessionComparison.hasComparison && (
+        <SessionComparisonCard comparison={sessionComparison} />
+      )}
+
+      {/* 4. Adaptive Drill Effectiveness */}
+      {adaptiveEffectiveness && adaptiveEffectiveness.totalAdaptiveDrills > 0 && (
+        <AdaptiveEffectivenessCard effectiveness={adaptiveEffectiveness} />
+      )}
+
+      {/* 5. Key & Bigram Diagnostic Matrix */}
+      {characterInsights && (
+        <CharacterInsightsCard insights={characterInsights} />
+      )}
+
+      {/* 6. Skill Mastery & Adaptive Learning Matrix */}
       <MasteryOverviewCard
         profile={skillProfile}
         onLaunchSkillPractice={(target, level) => {
@@ -239,7 +277,7 @@ export function ProgressDashboard() {
         }}
       />
 
-      {/* 4. Next Recommended Action */}
+      {/* 7. Next Recommended Action */}
       {recommendation && (
         <NextActionCard
           recommendation={recommendation}
@@ -247,10 +285,10 @@ export function ProgressDashboard() {
         />
       )}
 
-      {/* 5. WPM & Accuracy Trend Graph */}
+      {/* 8. WPM & Accuracy Trend Graph with 7-Session Moving Average */}
       {trends && <WpmTrendChart trends={trends} />}
 
-      {/* 6. Personal Records & Weakness Evolution Grid */}
+      {/* 9. Personal Records & Weakness Evolution Grid */}
       <div className="grid grid-cols-1 gap-6">
         {records && <PersonalRecordsCard records={records} />}
         {weaknesses && (
@@ -261,12 +299,12 @@ export function ProgressDashboard() {
         )}
       </div>
 
-      {/* 7. Targeted Practice History */}
+      {/* 10. Targeted Practice History */}
       {practiceHistory.length > 0 && (
         <PracticeHistoryCard history={practiceHistory} />
       )}
 
-      {/* 8. Recent Sessions Table */}
+      {/* 11. Recent Sessions Table */}
       <RecentSessionsList
         sessions={recentSessions}
         onSelectSession={(s) => setSelectedSession(s)}

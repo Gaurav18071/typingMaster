@@ -12,12 +12,21 @@ public class TrendHistoryPoint {
     private Double durationSeconds;
     private String mode;
     private Instant completedAt;
+    private Double movingAvg7Wpm;
+    private Double movingAvg7Accuracy;
+    private String sessionQuality; // EXCELLENT, GOOD, INCONSISTENT, ACCURACY_PROBLEM, SPEED_PROBLEM
 
     public TrendHistoryPoint() {
     }
 
     public TrendHistoryPoint(int testIndex, Long sessionId, Integer wpm, Integer rawWpm,
                              Double accuracy, Double durationSeconds, String mode, Instant completedAt) {
+        this(testIndex, sessionId, wpm, rawWpm, accuracy, durationSeconds, mode, completedAt, null, null, null);
+    }
+
+    public TrendHistoryPoint(int testIndex, Long sessionId, Integer wpm, Integer rawWpm,
+                             Double accuracy, Double durationSeconds, String mode, Instant completedAt,
+                             Double movingAvg7Wpm, Double movingAvg7Accuracy, String sessionQuality) {
         this.testIndex = testIndex;
         this.sessionId = sessionId;
         this.wpm = wpm;
@@ -26,6 +35,9 @@ public class TrendHistoryPoint {
         this.durationSeconds = durationSeconds;
         this.mode = mode;
         this.completedAt = completedAt;
+        this.movingAvg7Wpm = movingAvg7Wpm;
+        this.movingAvg7Accuracy = movingAvg7Accuracy;
+        this.sessionQuality = sessionQuality;
     }
 
     public int getTestIndex() {
@@ -90,5 +102,29 @@ public class TrendHistoryPoint {
 
     public void setCompletedAt(Instant completedAt) {
         this.completedAt = completedAt;
+    }
+
+    public Double getMovingAvg7Wpm() {
+        return movingAvg7Wpm;
+    }
+
+    public void setMovingAvg7Wpm(Double movingAvg7Wpm) {
+        this.movingAvg7Wpm = movingAvg7Wpm;
+    }
+
+    public Double getMovingAvg7Accuracy() {
+        return movingAvg7Accuracy;
+    }
+
+    public void setMovingAvg7Accuracy(Double movingAvg7Accuracy) {
+        this.movingAvg7Accuracy = movingAvg7Accuracy;
+    }
+
+    public String getSessionQuality() {
+        return sessionQuality;
+    }
+
+    public void setSessionQuality(String sessionQuality) {
+        this.sessionQuality = sessionQuality;
     }
 }

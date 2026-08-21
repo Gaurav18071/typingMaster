@@ -1,224 +1,157 @@
 # Flapboard · Mechanical Split-Flap Typing Engine & Intelligence Platform
 
-A high-performance full-stack typing platform featuring an authentic split-flap departure board aesthetic, zero-latency keystroke analytics, 100% deterministic adaptive learning, production-grade Spring Boot JWT authentication, and an AI-powered typing coach.
+A high-performance full-stack typing platform featuring an authentic split-flap departure board aesthetic, zero-latency keystroke analytics, 100% deterministic adaptive learning, advanced performance intelligence, production-grade Spring Boot JWT authentication, and an AI-powered typing coach.
 
 ---
 
-## 1. Overview & Vision
+## 1. Overview & Architecture
 
 Flapboard reimagines the traditional typing test by blending tactile mechanical aesthetics with deep diagnostic performance intelligence. Beyond raw speed and accuracy metrics, Flapboard captures micro-hesitations, finger transition latency, error clusters, and keystroke cadence to provide actionable remediation.
 
-### Key Capabilities:
-- **Mechanical Split-Flap Display**: Real-time tile flipping animation driven by pure CSS and Web Audio API synthesizer clicks.
-- **Micro-Cadence Analytics**: Tracks net WPM, raw WPM, CPM, accuracy, error correction latency, hesitation bursts, and bigram flow.
-- **Deterministic Adaptive Engine**: Calculates skill mastery across key and word groups, generating targeted practice plans that scale dynamically across 4 difficulty tiers.
-- **AI Performance Coach**: Leverages backend LLM inference (Google Gemini / OpenAI compatible) with automated fallback to deterministic rule engines for quantitative keystroke coaching.
-- **Stateless JWT Security**: Spring Security 6 architecture with strict IDOR protections and server-side authorization enforcement.
-- **Enterprise Observability**: Centralized `@RestControllerAdvice` error formatting, Spring Boot Actuator health checks, and interactive OpenAPI / Swagger UI.
+```
+                 INTERNET / BROWSER
+                         │
+                         ▼
+        ┌───────────────────────────────────┐
+        │  Next.js 16 / React 19 Frontend   │ (Port 3000)
+        └─────────────────┬─────────────────┘
+                          │
+                          │ HTTPS / JSON (Bearer JWT)
+                          ▼
+        ┌───────────────────────────────────┐
+        │  Spring Boot 3.4.2 REST API       │ (Port 8080)
+        │  • Analytics & Intelligence       │
+        │  • Adaptive Engine & Evaluator    │
+        │  • AI Coach Orchestration         │
+        └─────────┬───────────────┬─────────┘
+                  │               │
+                  │ (JDBC / SQL)  │ (HTTPS / JSON)
+                  ▼               ▼
+        ┌──────────────────┐  ┌──────────────────┐
+        │ PostgreSQL 16 DB │  │ LLM Provider API │
+        │ (Flyway Managed) │  │ (Gemini / OpenAI)│
+        └──────────────────┘  └──────────────────┘
+```
 
 ---
 
-## 2. System Architecture
+## 2. Advanced Performance Intelligence & Analytics Formulas
+
+Flapboard strictly separates **deterministic mathematical calculations** from **AI natural-language coaching**:
 
 ```
-                                  +--------------------------------------------------+
-                                  |            React 19 / Next.js 16 Frontend        |
-                                  |    (App Router, Turbopack, Framer Motion, Audio) |
-                                  +------------------------+-------------------------+
-                                                           |
-                                                           | HTTP / JSON (Bearer JWT)
-                                                           v
-+--------------------------------------------------------------------------------------------------------------------+
-|                                           Spring Boot 3.4.2 REST Backend                                           |
-|                                                                                                                    |
-|   +------------------------------------------------------------------------------------------------------------+   |
-|   |                                          Spring Security 6 Pipeline                                        |   |
-|   |         CorsFilter  -->  JwtAuthenticationFilter  -->  SecurityContextHolder  -->  MethodSecurity          |   |
-|   +------------------------------------------------------------------------------------------------------------+   |
-|                                                          |                                                         |
-|         +-----------------------+------------------------+------------------------+-----------------------+        |
-|         |                       |                        |                        |                       |        |
-|         v                       v                        v                        v                       v        |
-|   AuthController      TypingSessionController    ProgressController       AdaptiveController       AiCoachController |
-|         |                       |                        |                        |                       |        |
-|         +-----------------------+------------------------+------------------------+-----------------------+        |
-|                                                          |                                                         |
-|   +------------------------------------------------------------------------------------------------------------+   |
-|   |                                                Service Layer                                               |   |
-|   |    AuthService · UserService · TypingSessionService · ProgressAnalyticsService · AdaptiveEngineService    |   |
-|   |                                                      |                                                     |   |
-|   |                                             AiCoachService                                                 |   |
-|   |                                        /                      \                                            |   |
-|   |                          LlmClient (Gemini/OpenAI)    DeterministicFallbackCoach                           |   |
-|   +------------------------------------------------------------------------------------------------------------+   |
-|                                                          |                                                         |
-|   +------------------------------------------------------------------------------------------------------------+   |
-|   |                                            Spring Data JPA / ORM                                           |   |
-|   |         UserRepository · TypingSessionRepository · UserWeaknessRepository · UserSkillRepository            |   |
-|   +------------------------------------------------------------------------------------------------------------+   |
-|                                                          |                                                         |
-+----------------------------------------------------------+---------------------------------------------------------+
-                                                           |
-                                                           v
-                                         +-----------------------------------+
-                                         |         PostgreSQL Database       |
-                                         |    (Persistent Schema & Indexes)  |
-                                         +-----------------------------------+
+Typing Session ──► PostgreSQL ──► Aggregation ──► Performance Profile ──► AI Coach ──► Adaptive Drills
 ```
+
+### Deterministic Formulas:
+
+1. **Consistency Score ($0–100\%$)**:
+   Distinguishes steady, uniform velocity from erratic, high-variance typing:
+   $$\text{Consistency} = \max\left(0, \min\left(100, 100 \times \left(1 - \frac{\sigma_{\text{wpm}}}{\mu_{\text{wpm}}}\right)\right)\right)$$
+   where $\sigma_{\text{wpm}}$ is the sample standard deviation and $\mu_{\text{wpm}}$ is the mean WPM across sessions ($N=1 \rightarrow 100\%$, $N=0 \rightarrow 0\%$).
+
+2. **Improvement Progression Index**:
+   Measures genuine skill evolution by comparing the rolling average of recent sessions against the user's historical baseline:
+   $$\Delta_{\text{wpm}} = \frac{\overline{\text{WPM}}_{\text{recent}} - \overline{\text{WPM}}_{\text{baseline}}}{\max(1, \overline{\text{WPM}}_{\text{baseline}})}, \quad \Delta_{\text{acc}} = \overline{\text{Acc}}_{\text{recent}} - \overline{\text{Acc}}_{\text{baseline}}$$
+   $$\text{Improvement Index} = 0.6 \times (\Delta_{\text{wpm}} \times 100) + 0.4 \times (\Delta_{\text{acc}} \times 2)$$
+
+3. **7-Session Moving Average**:
+   Eliminates single-session anomalies by computing a 7-test rolling average for both WPM and accuracy over sequential historical points.
+
+4. **Adaptive Practice Effectiveness**:
+   Quantifies exact error reduction and accuracy improvements achieved through targeted adaptive drills:
+   $$\text{Error Reduction \%} = \frac{\text{Baseline Error Rate} - \text{Post-Practice Error Rate}}{\text{Baseline Error Rate}} \times 100$$
+   $$\text{Accuracy Gain} = \text{Post-Practice Accuracy} - \text{Baseline Accuracy}$$
+
+5. **Session Quality Classification**:
+   - `EXCELLENT`: $\text{WPM} \ge \mu_{\text{wpm}} \times 1.05$ and $\text{Accuracy} \ge 96.0\%$
+   - `GOOD`: $\text{WPM} \ge \mu_{\text{wpm}} \times 0.95$ and $\text{Accuracy} \ge 93.0\%$
+   - `ACCURACY_PROBLEM`: $\text{Accuracy} < 90.0\%$
+   - `SPEED_PROBLEM`: $\text{WPM} < \mu_{\text{wpm}} \times 0.85$ and $\text{Accuracy} \ge 95.0\%$
+   - `INCONSISTENT`: $\frac{\text{Backspaces}}{\text{Total Characters}} > 0.15$
 
 ---
 
 ## 3. Technology Stack
 
 ### Frontend (`/flapboard`):
-- **Framework**: Next.js 16 (App Router, Turbopack) & React 19
+- **Framework**: Next.js 16 (App Router, Turbopack, Standalone Output) & React 19
 - **Language**: TypeScript (Strict Mode)
 - **Styling**: Tailwind CSS & Vanilla CSS Design Tokens
-- **Animations**: Framer Motion & CSS 3D Transforms
+- **Animations**: Framer Motion & CSS 3D Mechanical Split-Flap Transitions
 - **Audio Engine**: Web Audio API Procedural Synthesizer (`lib/sound.ts`)
-- **State Management**: Custom Non-Reactive Keystroke Buffers (`hooks/use-typing-engine.ts`) & React Context Auth
+- **API Client**: Centralized `apiClient` with `AbortController` timeouts (15s) and `ApiError` mapping
 
 ### Backend (`/backend`):
 - **Language**: Java 21 (LTS)
 - **Framework**: Spring Boot 3.4.2
-- **Security**: Spring Security 6 (Stateless JWT Filter, BCrypt-12, Method Security)
-- **Persistence**: Spring Data JPA & Hibernate ORM
-- **Database**: PostgreSQL (Production) / H2 in PostgreSQL Mode (Dev & Testing)
-- **Token Handling**: JJWT (`io.jsonwebtoken` 0.12.6) with HMAC-SHA256
+- **Security**: Spring Security 6 (Stateless JWT Filter, BCrypt-12, Server-side IDOR defense)
+- **Persistence**: Spring Data JPA & Hibernate ORM (Lazy loading, aggregate analytics queries)
+- **Migrations**: Flyway (`V1__initial_schema.sql` through `V4__ai_coaching_sessions.sql`)
+- **Database**: PostgreSQL 16 (Production) / H2 in PostgreSQL Mode (Testing)
 - **Documentation**: Springdoc OpenAPI 2.8.5 & Swagger UI
 - **Observability**: Spring Boot Actuator (`/actuator/health`)
 
-### Testing & Quality:
-- **Backend Testing**: JUnit 5, Spring Boot Test, MockMvc (29 automated tests)
-- **API Testing**: Postman Collection (`/postman/Flapboard_Auth_API.postman_collection.json`)
-
 ---
 
-## 4. Security & Authorization Model
-
-1. **Stateless JWT Flow**:
-   - Client sends credentials to `POST /api/auth/login`.
-   - Server verifies credentials with `AuthenticationManager` and issues a signed HMAC-SHA256 token valid for 24 hours.
-   - All subsequent requests include `Authorization: Bearer <token>`.
-   - `JwtAuthenticationFilter` validates signature, extracts claims, and populates `SecurityContextHolder`.
-2. **Strict Server-Side IDOR Defense**:
-   - Access to user typing sessions (`GET /api/typing/sessions/{id}`) and AI analyses (`POST /api/ai/typing-analysis` with `sessionId`) strictly verifies `session.getUser().getId().equals(principal.getId())`.
-   - Unauthorized cross-user access attempts immediately yield `403 Forbidden` with a standardized error structure.
-3. **Password Security**:
-   - Passwords hashed using `BCryptPasswordEncoder(12)`.
-   - Password fields are annotated with `@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)` and omitted from all API responses and logs.
-4. **Prompt Injection Mitigation**:
-   - User-typed text and error patterns are encapsulated within delimited untrusted performance blocks with clear boundary markers.
-   - LLM system instructions command strict JSON output parsing with zero commentary.
-
----
-
-## 5. API Documentation & OpenAPI Specification
-
-Interactive Swagger UI documentation is available out of the box when running the backend:
-
-- **Swagger UI**: `http://localhost:8080/swagger-ui.html`
-- **OpenAPI JSON Docs**: `http://localhost:8080/v3/api-docs`
-- **Health Check**: `http://localhost:8080/actuator/health`
-
-### API Endpoint Summary:
+## 4. API Endpoints Summary
 
 | Domain | Method | Endpoint | Description | Auth Required |
 |---|---|---|---|---|
 | **Auth** | `POST` | `/api/auth/register` | Register new account & return JWT | No |
 | **Auth** | `POST` | `/api/auth/login` | Authenticate user & return JWT | No |
 | **Auth** | `GET` | `/api/auth/me` | Get authenticated user profile | **Yes** |
-| **Users** | `GET` | `/api/users/me/profile` | Get user account metadata | **Yes** |
-| **Users** | `GET` | `/api/users/me/progress` | Get aggregate speed/accuracy summary | **Yes** |
 | **Typing** | `POST` | `/api/typing/sessions` | Record completed typing test session | **Yes** |
 | **Typing** | `GET` | `/api/typing/sessions` | Get user sessions (supports `?page=0&size=20`) | **Yes** |
 | **Typing** | `GET` | `/api/typing/sessions/{id}` | Get session details by ID (IDOR protected) | **Yes** |
-| **Progress** | `GET` | `/api/progress/overview` | Get dashboard overview metrics | **Yes** |
-| **Progress** | `GET` | `/api/progress/trends` | Get sequential performance data points | **Yes** |
-| **Progress** | `GET` | `/api/progress/records` | Get personal best records | **Yes** |
-| **Progress** | `GET` | `/api/progress/weaknesses` | Get active weakness remediation status | **Yes** |
-| **Adaptive** | `GET` | `/api/adaptive/current-focus` | Get prioritized target muscle memory area | **Yes** |
+| **Analytics** | `GET` | `/api/analytics/overview` | Advanced performance profile (median, consistency, streaks) | **Yes** |
+| **Analytics** | `GET` | `/api/analytics/trends` | Sequential trends with 7-session rolling average | **Yes** |
+| **Analytics** | `GET` | `/api/analytics/comparison` | Session-over-session comparison with velocity & error deltas | **Yes** |
+| **Analytics** | `GET` | `/api/analytics/adaptive-effectiveness`| Quantifiable drill effectiveness and error reductions | **Yes** |
+| **Analytics** | `GET` | `/api/analytics/character-insights`| Character/bigram mistake rates and heatmap data | **Yes** |
+| **Analytics** | `GET` | `/api/analytics/records` | All-time personal records across speed and clean runs | **Yes** |
+| **Adaptive** | `GET` | `/api/adaptive/current-focus` | Priority target muscle memory area | **Yes** |
 | **Adaptive** | `GET` | `/api/adaptive/next-plan` | Generate calibrated practice plan | **Yes** |
 | **Adaptive** | `POST` | `/api/adaptive/evaluate` | Evaluate drill result & adapt difficulty | **Yes** |
-| **Adaptive** | `GET` | `/api/adaptive/skills` | Get comprehensive skill profile | **Yes** |
 | **AI Coach** | `POST` | `/api/ai/typing-analysis` | Generate structured AI typing coaching | **Yes** |
 | **Actuator** | `GET` | `/actuator/health` | Service health status | No |
 
 ---
 
-## 6. Environment Variables & Configuration
+## 5. Local Development Quickstart
 
-| Variable | Description | Default (Dev/Test) | Production Example |
-|---|---|---|---|
-| `SPRING_PROFILES_ACTIVE` | Active Spring profile | `dev` | `prod` |
-| `JWT_SECRET` | 256-bit Base64 HMAC secret key | Pre-configured dev secret | `404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970` |
-| `JWT_EXPIRATION_MS` | Token validity duration (ms) | `86400000` (24h) | `86400000` |
-| `SPRING_DATASOURCE_URL` | JDBC database URL | `jdbc:h2:file:./flapboard-data` | `jdbc:postgresql://localhost:5432/flapboard` |
-| `SPRING_DATASOURCE_USERNAME` | Database username | `sa` | `postgres` |
-| `SPRING_DATASOURCE_PASSWORD` | Database password | `""` | `YourSecretPassword` |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed origins | `http://localhost:3000,http://127.0.0.1:3000` | `https://typing.yourdomain.com` |
-| `LLM_API_KEY` | LLM Provider API Key (Optional) | `""` (Uses deterministic engine) | `AIzaSyD...` |
-| `LLM_MODEL` | LLM model identifier | `gemini-2.5-flash` | `gemini-2.5-flash` |
-| `NEXT_PUBLIC_API_URL` | Frontend API client base URL | `http://localhost:8080` | `https://api.yourdomain.com` |
+### Docker Full-Stack (One Command):
+```bash
+cp .env.example .env
+docker compose up --build
+```
+- **Web App**: `http://localhost:3000`
+- **REST API & Swagger UI**: `http://localhost:8080/swagger-ui.html`
+- **Actuator Health**: `http://localhost:8080/actuator/health`
+
+### Running Without Docker:
+```powershell
+# 1. Start Backend (Java 21)
+cd backend
+$env:JAVA_HOME = "C:\java"
+.\apache-maven-3.9.9\bin\mvn.cmd test
+.\apache-maven-3.9.9\bin\mvn.cmd spring-boot:run
+
+# 2. Start Frontend
+cd flapboard
+npm install
+npm run dev
+```
 
 ---
 
-## 7. Local Development & Quickstart
+## 6. Automated Testing
 
-### Prerequisites:
-- **Java 21+ (LTS)**
-- **Node.js 18+ & npm**
+Flapboard contains **34 automated backend tests** covering authentication, typing sessions, progress analytics, adaptive practice, and AI coaching:
 
-### 1. Run Spring Boot Backend
 ```powershell
 cd backend
 $env:JAVA_HOME = "C:\java"
-
-# Run all 29 automated tests
 .\apache-maven-3.9.9\bin\mvn.cmd test
-
-# Start the Spring Boot application (port 8080)
-.\apache-maven-3.9.9\bin\mvn.cmd spring-boot:run
 ```
-
-### 2. Run Next.js Frontend
-```powershell
-cd flapboard
-
-# Install dependencies (if needed)
-npm install
-
-# Start the development server (port 3000)
-npm run dev
-
-# Run production build check
-npm run build
-```
-
----
-
-## 8. Postman Test Suite
-
-Import the comprehensive test collection located at:
-`postman/Flapboard_Auth_API.postman_collection.json`
-
-The collection contains 7 organized test folders:
-1. `01 Authentication`: Registration, Conflict handling, Validation rules, Login, and Profile checks.
-2. `02 Typing Sessions`: Session persistence, Paginated queries, and ID retrieval.
-3. `03 Progress & Dashboard`: Trend analytics, Personal records, and Overview aggregation.
-4. `04 Adaptive Training Engine`: Dynamic plan generation and drill evaluation.
-5. `05 AI Typing Coach`: Direct metrics analysis and session-based coaching.
-6. `06 Security & Authorization`: Unauthorized access and token invalidation checks.
-7. `07 Observability & Health`: Spring Boot Actuator health probe validation.
-
----
-
-## 9. Security & Compliance Checklist
-
-- [x] Stateless JWT authentication with HMAC-SHA256 signature verification.
-- [x] Zero secrets or API keys stored in source code; all loaded via environment variables.
-- [x] BCrypt(12) password hashing with zero plaintext password persistence.
-- [x] Server-side authorization verification preventing IDOR attacks.
-- [x] Centralized `@RestControllerAdvice` error formatting with zero stack trace or SQL leakage.
-- [x] Rate limiting per user on AI endpoints to prevent quota exhaustion.
-- [x] Input sanitization and prompt injection defenses in LLM orchestration.
+**Result**: `Tests run: 34, Failures: 0, Errors: 0, Skipped: 0` $\rightarrow$ `BUILD SUCCESS`.

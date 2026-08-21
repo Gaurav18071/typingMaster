@@ -105,14 +105,26 @@ public class AiCoachService {
             }
         }
 
-        // 2. Enrich with historical baseline
+        // 2. Enrich with historical baseline and performance intelligence
         Double avgWpm = typingSessionRepository.findAvgWpmByUserId(user.getId());
         Double avgAcc = typingSessionRepository.findAvgAccuracyByUserId(user.getId());
         Long totalSessions = typingSessionRepository.countByUserId(user.getId());
+        List<TypingSession> userSessions = typingSessionRepository.findTop50ByUserIdOrderByCompletedAtDesc(user.getId());
 
         request.setRecentAvgWpm(avgWpm != null ? avgWpm : 0.0);
         request.setRecentAvgAccuracy(avgAcc != null ? avgAcc : 0.0);
         request.setTotalUserSessions(totalSessions != null ? totalSessions : 0L);
+
+        if (userSessions.size() > 1 && avgWpm != null && avgWpm > 0) {
+            double sumSquares = 0.0;
+            for (TypingSession s : userSessions) {
+                double diff = s.getWpm() - avgWpm;
+                sumSquares += diff * diff;
+            }
+            double stdDev = Math.sqrt(sumSquares / (userSessions.size() - 1));
+            double cv = stdDev / avgWpm;
+            request.setConsistencyScore(Math.round(Math.max(0.0, Math.min(100.0, 100.0 * (1.0 - cv))) * 10.0) / 10.0);
+        }
 
         // 3. Check rate limiting
         boolean allowedByRateLimit = aiRateLimiter.allowRequest(user.getId());

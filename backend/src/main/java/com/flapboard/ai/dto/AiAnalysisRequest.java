@@ -24,6 +24,9 @@ public class AiAnalysisRequest {
     private Double recentAvgWpm;
     private Double recentAvgAccuracy;
     private Long totalUserSessions;
+    private Double consistencyScore;
+    private Double improvementScore;
+    private Integer streakDays;
 
     public AiAnalysisRequest() {
     }
@@ -162,5 +165,29 @@ public class AiAnalysisRequest {
 
     public void setTotalUserSessions(Long totalUserSessions) {
         this.totalUserSessions = totalUserSessions;
+    }
+
+    public Double getConsistencyScore() {
+        return consistencyScore;
+    }
+
+    public void setConsistencyScore(Double consistencyScore) {
+        this.consistencyScore = consistencyScore;
+    }
+
+    public Double getImprovementScore() {
+        return improvementScore;
+    }
+
+    public void setImprovementScore(Double improvementScore) {
+        this.improvementScore = improvementScore;
+    }
+
+    public Integer getStreakDays() {
+        return streakDays;
+    }
+
+    public void setStreakDays(Integer streakDays) {
+        this.streakDays = streakDays;
     }
 }

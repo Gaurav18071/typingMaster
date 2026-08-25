@@ -11,7 +11,14 @@ export const typingApi = {
 
   async getSessions(page?: number, size: number = 20): Promise<TypingSessionDto[]> {
     const query = page !== undefined ? `?page=${page}&size=${size}` : ''
-    return await apiClient<TypingSessionDto[]>(`/api/typing/sessions${query}`)
+    const res = await apiClient<TypingSessionDto[] | { content: TypingSessionDto[] }>(`/api/typing/sessions${query}`)
+    if (Array.isArray(res)) {
+      return res
+    }
+    if (res && Array.isArray(res.content)) {
+      return res.content
+    }
+    return []
   },
 
   async getSessionById(id: number): Promise<TypingSessionDto> {

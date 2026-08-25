@@ -17,11 +17,7 @@ export function UserProfileModal() {
       typingApi
         .getSessions(0, 5)
         .then((res) => {
-          if (Array.isArray(res)) {
-            setSessions(res)
-          } else if ((res as any)?.content) {
-            setSessions((res as any).content)
-          }
+          setSessions(res)
         })
         .catch((err) => console.error('Failed to load recent sessions', err))
         .finally(() => setLoadingSessions(false))

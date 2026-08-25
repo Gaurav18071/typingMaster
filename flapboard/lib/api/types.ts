@@ -62,6 +62,19 @@ export interface UserProgressDto {
   latestSession: TypingSessionDto | null
 }
 
+export interface PageResponse<T> {
+  content: T[]
+  pageable: {
+    pageNumber: number
+    pageSize: number
+  }
+  totalElements: number
+  totalPages: number
+  last: boolean
+  first: boolean
+  empty: boolean
+}
+
 export interface ApiErrorDto {
   timestamp: string
   status: number

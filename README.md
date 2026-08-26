@@ -116,7 +116,7 @@ docker compose up --build
 
 ### Option B: Local Development
 ```powershell
-# 1. Run Backend Tests & Start Spring Boot
+# 1. Run Backend Tests & Start Spring Boot (Dev Profile)
 cd backend
 $env:JAVA_HOME = "C:\java"
 .\apache-maven-3.9.9\bin\mvn.cmd test
@@ -130,7 +130,39 @@ npm run dev
 
 ---
 
-## 6. Automated Testing & Quality Verification
+## 6. Backend Production Configuration & Cloud Deployment
+
+The Spring Boot backend is architected for zero-code configuration changes across environments via Spring Profiles (`dev`, `test`, `prod`):
+
+### 1. Environment Variable Reference
+
+| Variable | Description | Default (Dev) | Production Requirement |
+|---|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | Active Spring profile | `dev` | **Required**: Set to `prod` |
+| `PORT` or `SERVER_PORT` | HTTP server listening port | `8080` | Assigned by cloud host (Render, Railway, Heroku, ECS) |
+| `SPRING_DATASOURCE_URL` | JDBC database connection string | `jdbc:h2:file:./flapboard-data` | **Required**: `jdbc:postgresql://<host>:5432/<db>` |
+| `SPRING_DATASOURCE_USERNAME` | PostgreSQL database username | `sa` | **Required**: Cloud DB user |
+| `SPRING_DATASOURCE_PASSWORD` | PostgreSQL database password | `""` | **Required**: Cloud DB password |
+| `JWT_SECRET` | 256-bit+ Base64 HMAC-SHA256 secret key | Dev default key | **Required**: Secure 32+ byte random string |
+| `JWT_EXPIRATION_MS` | JWT validity lifetime in milliseconds | `86400000` (24h) | Optional (defaults to 24h) |
+| `FRONTEND_URL` / `CORS_ALLOWED_ORIGINS` | Permitted browser origins for CORS | `http://localhost:3000` | **Required**: Production frontend domain |
+| `LLM_API_KEY` | Google Gemini API key for AI coach | `""` (bypassed) | Optional (falls back to deterministic coach if empty) |
+| `LLM_MODEL` | Gemini LLM model identifier | `gemini-2.5-flash` | Optional |
+| `SWAGGER_ENABLED` | Expose Swagger UI in production | `false` | Optional (default `false` in prod for security) |
+| `API_DOCS_ENABLED` | Expose `/v3/api-docs` | `false` | Optional (default `false` in prod for security) |
+
+### 2. Database Migration Strategy (Flyway)
+- **Production (`prod`)**: Uses `ddl-auto: validate` with automated Flyway migrations (`V1` to `V4`). Destructive operations (`create-drop`) are strictly prohibited.
+- **Development (`dev`)**: Uses `ddl-auto: update` with local file-backed H2 (PostgreSQL compatibility mode).
+- **Test (`test`)**: Uses `ddl-auto: create-drop` with transient in-memory H2.
+
+### 3. Production Health Probes
+- **Liveness & Readiness**: `GET /actuator/health` returns `{"status":"UP"}` without leaking internal credentials.
+- Container healthchecks ping this endpoint every 15s.
+
+---
+
+## 7. Automated Testing & Quality Verification
 
 Flapboard contains **34 comprehensive automated tests** across all backend layers:
 - `AdaptiveEngineTest`: Validates weakness classification, difficulty calibration, and drill generation.
@@ -147,7 +179,7 @@ $env:JAVA_HOME = "C:\java"; .\apache-maven-3.9.9\bin\mvn.cmd test
 
 ---
 
-## 7. Resume-Ready Technical Summary & Bullets
+## 8. Resume-Ready Technical Summary & Bullets
 
 ### Project Description:
 > "Architected and developed Flapboard, a full-stack mechanical typing platform and intelligence engine built with React 19, Next.js 16, TypeScript, Java 21, Spring Boot 3.4, Spring Security, JPA, and PostgreSQL. Features real-time split-flap UI animations, zero-latency keystroke analytics, a deterministic adaptive learning engine, and LLM-powered performance coaching."
@@ -160,7 +192,7 @@ $env:JAVA_HOME = "C:\java"; .\apache-maven-3.9.9\bin\mvn.cmd test
 
 ---
 
-## 8. Technical Interview Talking Points
+## 9. Technical Interview Talking Points
 
 1. **Why React & Next.js?**
    React provides component modularity and declarative UI state management for interactive 3D split-flap cards. Next.js 16 delivers optimized standalone Docker builds, fast page loads, and native TypeScript support.

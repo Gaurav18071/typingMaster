@@ -97,11 +97,11 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- H2 for lightweight test profile / fallback -->
+        <!-- H2 for test profile only — must NOT be in production runtime -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>runtime</scope>
+            <scope>test</scope>
         </dependency>
 
         <!-- Testing -->

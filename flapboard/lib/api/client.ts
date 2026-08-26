@@ -1,6 +1,6 @@
 import type { ApiErrorDto } from './types'
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || process.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')
 const TOKEN_STORAGE_KEY = 'flapboard_auth_token'
 const DEFAULT_TIMEOUT_MS = 15000
 
@@ -69,6 +69,9 @@ export async function apiClient<T>(
     clearTimeout(timeoutId)
 
     if (!response.ok) {
+      if (response.status === 401 && token) {
+        setStoredToken(null)
+      }
       let errorData: ApiErrorDto
       try {
         errorData = await response.json()

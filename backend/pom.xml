@@ -97,11 +97,11 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- H2 for test profile only — must NOT be in production runtime -->
+        <!-- H2 for local dev / test embedded database -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>test</scope>
+            <scope>runtime</scope>
         </dependency>
 
         <!-- Testing -->

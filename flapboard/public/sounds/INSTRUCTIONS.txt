@@ -1,0 +1,33 @@
+🎵 HOW TO ADD CUSTOM TYPING SOUNDS
+=====================================
+
+QUICK START:
+-----------
+1. Download or record your audio files (MP3, WAV, or OGG)
+2. Name them EXACTLY as:
+   - keypress.mp3  (for typing sounds)
+   - error.mp3     (for mistake sounds)
+3. Place them in THIS folder (public/sounds/)
+4. Refresh your browser
+5. Start typing!
+
+TIPS:
+-----
+✓ Keep sounds SHORT (under 200ms for keypress)
+✓ Use MODERATE volume
+✓ Make error sound DIFFERENT from typing sound
+✓ Remove silence from start/end of audio files
+
+WHERE TO FIND SOUNDS:
+--------------------
+• freesound.org (search "mechanical keyboard" or "typewriter")
+• mixkit.co/free-sound-effects
+• zapsplat.com
+• YouTube Audio Library
+
+FALLBACK:
+---------
+If no files are found, the app uses synthesized mechanical 
+keyboard sounds (already built-in).
+
+That's it! 🎹

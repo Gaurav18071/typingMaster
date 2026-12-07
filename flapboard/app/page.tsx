@@ -1,15 +1,21 @@
 'use client'
 
-import React, { useRef } from 'react'
+import React, { useRef, useEffect } from 'react'
 import { Header } from '@/components/flapboard/header'
 import { Hero } from '@/components/flapboard/hero'
 import { TypingConsole } from '@/components/flapboard/typing-console'
 import { PersonalBestCard } from '@/components/flapboard/personal-best-card'
 import { FeaturesOverview } from '@/components/flapboard/features-overview'
 import { SaveProgressSection } from '@/components/flapboard/save-progress-section'
+import { preloadSounds } from '@/lib/sound'
 
 export default function Page() {
   const consoleRef = useRef<HTMLDivElement>(null)
+
+  // Preload custom audio files on mount
+  useEffect(() => {
+    preloadSounds()
+  }, [])
 
   const handleStartTyping = () => {
     consoleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })

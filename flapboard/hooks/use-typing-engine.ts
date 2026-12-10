@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { generatePrompt } from '@/lib/words'
-import { playClack } from '@/lib/sound'
+import { playClack, playError } from '@/lib/sound'
 import { processSessionAnalytics } from '@/lib/analytics/processor'
 import { analyzeWeaknesses } from '@/lib/weakness/engine'
 import type { RawKeystrokeEvent, TypingSessionAnalytics } from '@/lib/analytics/types'
@@ -262,8 +262,6 @@ export function useTypingEngine() {
       }
       if (key.length !== 1) return
 
-      playClack()
-
       // start the clock on first keystroke
       if (phase === 'idle') {
         setPhase('running')
@@ -276,6 +274,13 @@ export function useTypingEngine() {
         const isCorrect = key === prompt[t.length]
         const charIndex = t.length
         const wordIndex = Math.max(0, prompt.slice(0, charIndex).split(' ').length - 1)
+
+        // Play appropriate sound: error sound for wrong key, clack for correct key
+        if (isCorrect) {
+          playClack()
+        } else {
+          playError()
+        }
 
         // Append raw event in O(1) time
         keystrokesRef.current.push({
